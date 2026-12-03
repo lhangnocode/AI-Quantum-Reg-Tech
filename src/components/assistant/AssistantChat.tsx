@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type Provider = "auto" | "gemini" | "groq";
-type ChatMessage = { role: "user" | "assistant"; content: string; provider?: string };
+type Source = { id: string; title: string; source: string };
+type ChatMessage = { role: "user" | "assistant"; content: string; provider?: string; sources?: Source[]; warnings?: string[] };
 
-const WELCOME = "Xin chào! Tôi có thể hướng dẫn sử dụng QuantumRegTech và giải thích các chủ đề tài chính liên quan. Tôi không hỗ trợ câu hỏi ngoài hai phạm vi này.";
+const WELCOME = "Xin chào! Tôi có thể hướng dẫn sử dụng QuantumRegTech, giải thích các chủ đề tài chính và tra cứu số liệu có trong hệ thống (chỉ số tài chính, ESG, sự kiện OSINT đã duyệt, giá tháng). Mỗi số liệu đều kèm nguồn trích từ file dữ liệu.";
 
 export function AssistantChat() {
   const [open, setOpen] = useState(false);
@@ -43,7 +44,7 @@ export function AssistantChat() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail ?? "Trợ lý chưa thể trả lời lúc này.");
-      setMessages([...next, { role: "assistant", content: payload.answer, provider: payload.provider }]);
+      setMessages([...next, { role: "assistant", content: payload.answer, provider: payload.provider, sources: payload.sources ?? [], warnings: payload.warnings ?? [] }]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Không gửi được câu hỏi.");
     } finally {
@@ -58,7 +59,7 @@ export function AssistantChat() {
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Bot className="size-5" /></span>
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold">Trợ lý QuantumRegTech</h2>
-            <p className="text-[11px] text-muted-foreground">Hỏi về hệ thống và tài chính</p>
+            <p className="text-[11px] text-muted-foreground">Hỏi về hệ thống, tài chính và số liệu</p>
           </div>
           <label className="sr-only" htmlFor="assistant-provider">Provider AI</label>
           <select id="assistant-provider" value={provider} onChange={(event) => setProvider(event.target.value as Provider)} className="h-8 rounded-md border bg-background px-2 text-xs">
@@ -74,7 +75,14 @@ export function AssistantChat() {
           {messages.map((message, index) => <div key={`${message.role}-${index}`} className={cn("flex", message.role === "user" ? "justify-end" : "justify-start")}>
             <div className={cn("max-w-[90%] whitespace-pre-wrap rounded-2xl px-3 py-2.5 text-sm leading-relaxed", message.role === "user" ? "rounded-tr-sm bg-primary text-primary-foreground" : "rounded-tl-sm bg-muted")}>
               {message.content}
-              {message.provider && <span className="mt-1 block text-[10px] opacity-60">{message.provider}</span>}
+              {message.warnings?.map((warning) => <span key={warning} role="note" className="mt-2 block rounded-md bg-risk-grey/15 px-2 py-1 text-[11px]">{warning}</span>)}
+              {message.sources?.length ? <details className="mt-2 text-[11px]">
+                <summary className="cursor-pointer opacity-80">Nguồn dữ liệu ({message.sources.length})</summary>
+                <ul className="mt-1 space-y-1">
+                  {message.sources.map((source) => <li key={source.id}><span className="font-medium">{source.title}</span><span className="block font-mono text-[10px] opacity-70">{source.source}</span></li>)}
+                </ul>
+              </details> : null}
+              {message.provider && <span className="mt-1 block text-[10px] opacity-60">{message.provider === "retrieval" ? "chỉ truy xuất dữ liệu (chưa có mô hình AI)" : message.provider}</span>}
             </div>
           </div>)}
           {sending && <div className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="size-4 animate-spin" />Đang suy nghĩ…</div>}
@@ -89,7 +97,7 @@ export function AssistantChat() {
             }} maxLength={4000} rows={2} placeholder="Nhập câu hỏi…" aria-label="Câu hỏi cho trợ lý" className="max-h-32 min-h-12 flex-1 resize-y bg-transparent px-1 py-1 text-sm outline-none placeholder:text-muted-foreground" />
             <Button type="submit" size="icon" aria-label="Gửi câu hỏi" disabled={!input.trim() || sending}><Send className="size-4" /></Button>
           </div>
-          <p className="mt-1.5 text-center text-[10px] text-muted-foreground">Chỉ hỗ trợ QuantumRegTech và kiến thức tài chính</p>
+          <p className="mt-1.5 text-center text-[10px] text-muted-foreground">Số liệu lấy từ dữ liệu hệ thống, có trích nguồn; không phải tư vấn đầu tư</p>
         </form>
       </section>}
 

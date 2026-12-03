@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.domain.contracts import ChatbotRequest
 
@@ -21,3 +21,15 @@ async def chat(body: ChatbotRequest) -> dict:
         status = 503 if "cấu hình" in result["error"].lower() or "không nhận được" in result["error"].lower() else 400
         raise HTTPException(status_code=status, detail=result["error"])
     return result
+
+
+@router.get("/search")
+def search_data(q: str = Query(min_length=2, max_length=500), k: int = Query(8, ge=1, le=20)) -> dict:
+    """Retrieval step only (no LLM): the system-data chunks the assistant would receive for this question."""
+    from app.services.rag_index import get_index
+
+    results = get_index().search(q, k=k)
+    return {"query": q, "results": [
+        {"id": chunk.id, "title": chunk.title, "source": chunk.source, "text": chunk.text, "score": round(score, 3)}
+        for chunk, score in results
+    ]}
