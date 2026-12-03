@@ -13,6 +13,7 @@ Nền tảng RegTech (AI + Quantum) đánh giá tín nhiệm ESG và tối ưu d
 | OSINT (Cổng 1) | LangGraph `discover → graph_enrichment → extract → classify → validate`; chỉ dùng Firecrawl Agent API, prompt một câu theo năm dữ liệu t (sự kiện năm t → dự báo t+1). Sự kiện đã duyệt trong workbook (`OSINT_Events`, `Include = 1`) dùng thẳng; sự kiện mới người dùng chấp nhận + chọn mức ở `/portfolio` → R_fin,total và tỷ trọng đổi trong phiên. Đọc lại nguồn (`OSINT_VERIFY_SOURCES`) và Jina tắt mặc định. Chạy dạng job (POST trả `scan_id`, client poll) | Chấp nhận chỉ trong phiên; không lưu audit; job lưu trong RAM (1 worker) |
 | Cổng 2 (PDF) | PDF + OCR + parser quy tắc trong trình duyệt (`src/lib/ocr/`); LLM trích xuất **opt-in** (`backend/app/agents/document_graph.py`) | Không RAG, không lưu field đã duyệt |
 | Danh mục / Lượng tử | `/portfolio`: chọn năm dữ liệu t và các mã, phân bổ theo mức ưu tiên (lợi suất, ESG, an toàn), đối chiếu với lợi suất thực tế t+1 | Chưa có Σ (thiếu chuỗi giá tháng), hệ số QUBO chưa chốt, chưa có QAOA/Qiskit |
+| Trợ lý AI | Chat Gemini/Groq có RAG trên file JSON/CSV của hệ thống (`backend/app/services/rag_index.py`, BM25 + tăng trọng số mã/năm); trả lời phải trích id nguồn, backend cảnh báo số không có trong nguồn | Không đọc PDF người dùng/web; chưa có bộ câu hỏi đánh giá; không dùng embedding |
 | Neo4j | Adapter chỉ đọc đã kết nối | Graph rỗng (seed là lệnh chủ động, có cờ ghi) |
 
 6 màn hình: `/`, `/stocks`, `/company/[ticker]` (Cổng 1), `/private` (Cổng 2), `/portfolio`, `/report/[ticker]` (chi tiết: `docs/UI_DESIGN.md` §4, §6).
