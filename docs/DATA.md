@@ -141,7 +141,7 @@ Kết quả Cổng 2 (`PrivateAnalysis` – `src/lib/types.ts`) = dạng trên +
 
 ## 6. Còn thiếu & cần nhóm quyết định
 
-- **Tối ưu danh mục:** API `/api/v1/portfolio/optimize` dùng `data/market_prices_monthly.csv` để ước lượng covariance trên cửa sổ 36 tháng và chạy Markowitz + ESG bằng SLSQP, giới hạn 2%–40%. Năm dữ liệu 2025 dùng ESG kỳ 2025 tạm tính và Rf 4% theo lãi suất trúng thầu TPCP 10 năm trong workbook (chưa phải yield thứ cấp); phản hồi có cảnh báo chất lượng ESG. Đây chưa phải QUBO/QAOA; kết quả lịch sử được lưu trong báo cáo đánh giá riêng.
+- **Tối ưu danh mục:** API `/api/v1/portfolio/optimize` dùng `data/market_prices_weekly.csv` để ước lượng covariance từ lợi suất tuần trong 24 tháng kết thúc 31/12 năm dữ liệu (cùng cửa sổ với beta), co rút Ledoit-Wolf và chạy Markowitz + ESG bằng SLSQP, giới hạn 2%–40%. Năm dữ liệu 2025 dùng ESG kỳ 2025 tạm tính và Rf 4% theo lãi suất trúng thầu TPCP 10 năm trong workbook (chưa phải yield thứ cấp); phản hồi có cảnh báo chất lượng ESG. Đây chưa phải QUBO/QAOA; kết quả lịch sử được lưu trong báo cáo đánh giá riêng.
 - **Đường tăng trưởng 2026 YTD:** `/portfolio` đọc giá ngày đã điều chỉnh từ `GET /api/v1/data/prices/daily`, vẽ mô phỏng buy-and-hold theo tỷ trọng hiện tại và VN-Index. Đây không phải lợi nhuận tài khoản thật; cần bấm đồng bộ giá ở `/stocks` và gắn persistent volume cho `MARKET_PRICE_DAILY_PATH` trên host có filesystem tạm.
 - **Kịch bản Baseline / ESG-aware** và **mẫu Cổng 2 (TH)** của workbook cũ không còn nguồn → đã bỏ khỏi UI.
 - **Điểm tẩy xanh, Minh bạch, Tuân thủ**: workbook mới không có → `TODO`.

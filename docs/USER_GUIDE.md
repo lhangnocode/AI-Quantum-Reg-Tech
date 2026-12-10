@@ -37,7 +37,7 @@ Mở `http://localhost:3000`. Kiểm tra FastAPI tại `http://127.0.0.1:8000/he
 1. Chọn mã ở `/stocks`; mở **Danh mục** (`/portfolio`).
 2. Chọn mã, vốn và mục tiêu danh mục. Phân bổ tự động được tính từ dữ liệu của các mã; để tính phương án Markowitz + ESG, đặt γ (mức ưu tiên ESG), δ (mức phạt rủi ro tài chính) rồi chọn **Tính đề xuất**.
 3. So sánh tỷ trọng Markowitz + ESG với Markowitz cơ bản, cùng CAPM, ESGi, RFin, biến động và độ phủ dữ liệu giá. **Dùng tỷ trọng này** áp dụng phương án; có thể quay lại phân bổ tự động bất cứ lúc nào.
-4. Mô hình cần 3–9 mã do giới hạn 2%–40% mỗi mã. Nó dùng tối đa 36 tháng giá kết thúc tại năm dữ liệu đã chọn; mã thiếu lịch sử có thể khiến phép tính không khả thi.
+4. Mô hình cần 3–9 mã do giới hạn 2%–40% mỗi mã. Nó dùng lợi suất tuần trong 24 tháng kết thúc tại năm dữ liệu đã chọn; mỗi mã cần tối thiểu 48 tuần giá, mã thiếu lịch sử sẽ bị báo lỗi.
 5. Khi chọn dữ liệu tài chính 2025, điểm ESG dùng kỳ gần nhất 2024. Rf 2025 trong workbook là 4% theo lãi suất trúng thầu TPCP 10 năm; nguồn chưa phải lợi suất thị trường thứ cấp. Lợi suất đủ năm 2026 chưa có nên không hiển thị kết quả thực tế năm 2026.
 
 ## 5. Cách diễn giải lợi suất

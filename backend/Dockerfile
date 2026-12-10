@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir -r /app/backend/requirements.txt \
 COPY backend/app /app/backend/app
 COPY --from=data /src/data/generated /app/data/generated
 COPY data/market_prices_monthly.csv /app/data/market_prices_monthly.csv
+COPY data/market_prices_weekly.csv /app/data/market_prices_weekly.csv
 RUN mkdir -p /app/backend \
     && chown -R appuser:appuser /app/backend /app/data
 

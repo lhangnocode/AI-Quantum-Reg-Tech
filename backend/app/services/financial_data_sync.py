@@ -20,6 +20,7 @@ from app.repositories.workbook import load_data_file
 PROVIDER = "VNDirect Finfo API"
 BASE_URL = "https://api-finfo.vndirect.com.vn/v4"
 PRICE_PATH = Path(os.getenv("MARKET_PRICE_PATH") or ROOT / "data" / "market_prices_monthly.csv")
+WEEKLY_PRICE_PATH = Path(os.getenv("MARKET_PRICE_WEEKLY_PATH") or ROOT / "data" / "market_prices_weekly.csv")
 DAILY_PRICE_PATH = Path(os.getenv("MARKET_PRICE_DAILY_PATH") or ROOT / "data" / "market_prices_daily.csv")
 SNAPSHOT_PATH = Path(os.getenv("LATEST_FINANCIAL_DATA_PATH") or ROOT / "data" / "latest_financial_data.json")
 PRICE_COLUMNS = ("VNM", "MCH", "MCM", "SBT", "QNS", "KDC", "PAN", "IDP", "SAB", "VNINDEX")
@@ -48,6 +49,33 @@ def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
 def _month_end(day: date) -> str:
     next_month = date(day.year + (day.month == 12), day.month % 12 + 1, 1)
     return (next_month - timedelta(days=1)).isoformat()
+
+
+def _week_key(day: date) -> tuple[int, int, int]:
+    """Khóa tuần ISO, tách đôi tuần vắt qua năm mới để luôn giữ phiên cuối năm (31/12) làm mốc."""
+    iso = day.isocalendar()
+    return day.year, iso[0], iso[1]
+
+
+def _weekly_rows(prices_by_symbol: dict[str, list[dict[str, Any]]], symbols: list[str], today: date) -> list[dict[str, str]]:
+    """Giá phiên cuối mỗi tuần (bỏ tuần hiện tại vì chưa kết thúc), dựng lại toàn bộ từ lịch sử vừa tải
+    để mọi giá điều chỉnh cùng một mốc điều chỉnh."""
+    this_week = _week_key(today)
+    index_days: dict[tuple[int, int, int], str] = {}
+    for item in prices_by_symbol.get("VNINDEX", []):
+        key = _week_key(date.fromisoformat(item["date"]))
+        if key < this_week and item["date"] > index_days.get(key, ""):
+            index_days[key] = item["date"]
+    rows: dict[tuple[int, int, int], dict[str, str]] = {key: {"date": day, **{symbol: "" for symbol in symbols}} for key, day in index_days.items()}
+    for symbol in symbols:
+        latest: dict[tuple[int, int, int], tuple[str, float]] = {}
+        for item in prices_by_symbol.get(symbol, []):
+            key = _week_key(date.fromisoformat(item["date"]))
+            if key in rows and item["date"] > latest.get(key, ("", 0.0))[0]:
+                latest[key] = (item["date"], item["close"])
+        for key, (_, close) in latest.items():
+            rows[key][symbol] = f"{close:.8f}".rstrip("0").rstrip(".")
+    return [rows[key] for key in sorted(rows)]
 
 
 def _period_date(row: dict[str, Any]) -> str:
@@ -351,12 +379,29 @@ async def refresh_financial_data() -> dict[str, Any]:
         if os.path.exists(temporary):
             os.unlink(temporary)
 
+    weekly_columns = [*tickers, "VNINDEX"]
+    weekly = _weekly_rows(prices_by_symbol, weekly_columns, today)
+    WEEKLY_PRICE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".market_prices_weekly.", dir=WEEKLY_PRICE_PATH.parent, text=True)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as target:
+            writer = csv.DictWriter(target, fieldnames=("date", *weekly_columns), lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(weekly)
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(temporary, WEEKLY_PRICE_PATH)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
     snapshot = {
         "provider": PROVIDER,
         "sourceUrl": "https://api-finfo.vndirect.com.vn/v4",
         "fetchedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
         "priceThrough": {ticker: max(row["date"] for row in rows) for ticker, rows in prices_by_symbol.items()},
         "dailyPriceRows": len(daily_by_date),
+        "weeklyPriceRows": len(weekly),
         "prices": {ticker: max(rows, key=lambda row: row["date"]) for ticker, rows in prices_by_symbol.items()},
         "fundamentals": fundamentals,
         "fundamentalFailures": fundamental_failures,
