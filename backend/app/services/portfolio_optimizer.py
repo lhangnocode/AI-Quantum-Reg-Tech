@@ -14,42 +14,75 @@ from app.core.config import ROOT
 from app.repositories.workbook import load_data_file
 
 
-PRICE_PATH = Path(os.getenv("MARKET_PRICE_PATH") or ROOT / "data" / "market_prices_monthly.csv")
-PRICE_COLUMNS = ("VNM", "MCH", "MCM", "SBT", "QNS", "KDC", "PAN", "IDP", "SAB", "VNINDEX")
-WINDOW_MONTHS = 36
-MIN_OBSERVATIONS = 11
+# Covariance dùng lợi suất TUẦN trong 24 tháng (khoảng 104 quan sát), cùng dữ liệu và cửa sổ với beta.
+# Với 30 mã, giá tháng 36 tháng chỉ có 36 quan sát nên ma trận gần suy biến (số điều kiện ~3.000);
+# giá tuần 24 tháng cho số điều kiện ~100, sau đó co rút Ledoit-Wolf để ổn định thêm.
+PRICE_PATH = Path(os.getenv("MARKET_PRICE_WEEKLY_PATH") or ROOT / "data" / "market_prices_weekly.csv")
+WINDOW_MONTHS = 24
+PERIODS_PER_YEAR = 52
+MIN_OBSERVATIONS = 48  # ~11 tháng, tương đương ngưỡng 11 tháng của bản giá tháng trước đây
 WEIGHT_MIN = 0.02
 WEIGHT_MAX = 0.40
 
 
 def _load_prices() -> list[dict[str, Any]]:
     if not PRICE_PATH.exists():
-        raise HTTPException(status_code=503, detail="Thiếu chuỗi giá tháng dùng cho bộ đề xuất Markowitz + ESG.")
+        raise HTTPException(status_code=503, detail="Thiếu chuỗi giá tuần dùng cho bộ đề xuất Markowitz + ESG.")
     try:
         with PRICE_PATH.open(encoding="utf-8-sig", newline="") as source:
             rows = []
             for row in csv.DictReader(source):
                 values: dict[str, Any] = {"date": date.fromisoformat(row["date"])}
-                for ticker in PRICE_COLUMNS:
-                    value = row.get(ticker, "").strip()
-                    values[ticker] = float(value) if value else None
+                for ticker, raw in row.items():
+                    if ticker == "date" or ticker is None:
+                        continue
+                    value = (raw or "").strip()
+                    values[ticker.strip().upper()] = float(value) if value else None
                 rows.append(values)
             return sorted(rows, key=lambda row: row["date"])
     except (OSError, ValueError, KeyError) as exc:
-        raise HTTPException(status_code=503, detail="Không đọc được chuỗi giá tháng của bộ đề xuất.") from exc
+        raise HTTPException(status_code=503, detail="Không đọc được chuỗi giá tuần của bộ đề xuất.") from exc
 
 
-def _annualized_covariance(rows: list[dict[str, Any]], tickers: list[str], data_year: int) -> tuple[np.ndarray, np.ndarray, float, list[dict[str, int]]]:
+def _ledoit_wolf(returns: np.ndarray) -> tuple[np.ndarray, float]:
+    """Ledoit & Wolf (2004): co rút hiệp phương sai mẫu về đích μ·I.
+
+    `returns` là ma trận n quan sát x p mã. Trả về (ma trận đã co rút, hệ số co rút trong [0, 1]).
+    Cùng công thức với sklearn.covariance.LedoitWolf để không phải thêm thư viện.
+    """
+    n, p = returns.shape
+    centered = returns - returns.mean(axis=0)
+    sample = centered.T @ centered / n
+    target_scale = float(np.trace(sample)) / p
+    distance = float(((sample - target_scale * np.eye(p)) ** 2).sum()) / p
+    if distance == 0:
+        return sample, 0.0
+    squared = centered**2
+    dispersion = float((squared.T @ squared).sum() / n - (sample**2).sum()) / (p * n)
+    shrinkage = min(dispersion, distance) / distance
+    return (1 - shrinkage) * sample + shrinkage * target_scale * np.eye(p), shrinkage
+
+
+def _price_window(rows: list[dict[str, Any]], data_year: int) -> list[dict[str, Any]]:
+    """Các phiên giá trong WINDOW_MONTHS tháng tính đến 31/12 năm dữ liệu, kèm một phiên làm mốc đầu kỳ."""
     cutoff = date(data_year, 12, 31)
-    prices = [row for row in rows if row["date"] <= cutoff][-WINDOW_MONTHS - 1 :]
+    start = date(data_year - WINDOW_MONTHS // 12, 12, 31)
+    upto = [row for row in rows if row["date"] <= cutoff]
+    first = next((i for i, row in enumerate(upto) if row["date"] > start), len(upto))
+    return upto[max(first - 1, 0):]
+
+
+def _annualized_covariance(rows: list[dict[str, Any]], tickers: list[str], data_year: int) -> tuple[np.ndarray, np.ndarray, float, list[dict[str, int]], dict[str, Any]]:
+    cutoff = date(data_year, 12, 31)
+    prices = _price_window(rows, data_year)
     if len(prices) < MIN_OBSERVATIONS + 1:
-        raise HTTPException(status_code=422, detail=f"Không đủ chuỗi giá trước {cutoff.isoformat()} để tính covariance.")
+        raise HTTPException(status_code=422, detail=f"Không đủ chuỗi giá tuần trước {cutoff.isoformat()} để tính covariance.")
 
     returns: list[dict[str, Any]] = []
     for previous, current in zip(prices, prices[1:]):
         item: dict[str, Any] = {"date": current["date"]}
         for ticker in [*tickers, "VNINDEX"]:
-            start, end = previous[ticker], current[ticker]
+            start, end = previous.get(ticker), current.get(ticker)
             item[ticker] = end / start - 1 if start not in (None, 0) and end is not None else None
         returns.append(item)
 
@@ -57,29 +90,27 @@ def _annualized_covariance(rows: list[dict[str, Any]], tickers: list[str], data_
     insufficient = [item for item in counts if item["observations"] < MIN_OBSERVATIONS]
     if insufficient:
         detail = ", ".join(f"{item['ticker']} ({item['observations']})" for item in insufficient)
-        raise HTTPException(status_code=422, detail=f"Thiếu tối thiểu {MIN_OBSERVATIONS} tháng lợi suất cho: {detail}.")
+        raise HTTPException(status_code=422, detail=f"Thiếu tối thiểu {MIN_OBSERVATIONS} tuần lợi suất cho: {detail}.")
 
-    covariance = np.zeros((len(tickers), len(tickers)), dtype=float)
-    for i, left in enumerate(tickers):
-        for j in range(i, len(tickers)):
-            right = tickers[j]
-            paired = [(row[left], row[right]) for row in returns if row[left] is not None and row[right] is not None]
-            if len(paired) < MIN_OBSERVATIONS:
-                raise HTTPException(status_code=422, detail=f"Không đủ tháng chung để ước lượng covariance {left}/{right}.")
-            x = np.asarray([pair[0] for pair in paired], dtype=float)
-            y = np.asarray([pair[1] for pair in paired], dtype=float)
-            value = float(np.cov(x, y, ddof=1)[0, 1] * 12)
-            covariance[i, j] = covariance[j, i] = value
-
-    # Match the notebook's PSD repair before passing the matrix to SLSQP.
-    eigenvalues, eigenvectors = np.linalg.eigh((covariance + covariance.T) / 2)
-    covariance = eigenvectors @ np.diag(np.clip(eigenvalues, 1e-8, None)) @ eigenvectors.T
+    # Ledoit-Wolf cần một ma trận quan sát đầy đủ: chỉ giữ các tuần mà mọi mã đã chọn đều có giá.
+    common = [row for row in returns if all(row[ticker] is not None for ticker in tickers)]
+    if len(common) < MIN_OBSERVATIONS:
+        raise HTTPException(status_code=422, detail=f"Chỉ có {len(common)} tuần chung cho các mã đã chọn; cần tối thiểu {MIN_OBSERVATIONS}.")
+    matrix = np.asarray([[row[ticker] for ticker in tickers] for row in common], dtype=float)
+    shrunk, shrinkage = _ledoit_wolf(matrix)
+    covariance = shrunk * PERIODS_PER_YEAR
 
     market_returns = np.asarray([row["VNINDEX"] for row in returns if row["VNINDEX"] is not None], dtype=float)
     if len(market_returns) < MIN_OBSERVATIONS:
         raise HTTPException(status_code=422, detail="Không đủ dữ liệu VN-Index để tính hệ số ngại rủi ro λ.")
-    market_variance = float(np.var(market_returns, ddof=1) * 12)
-    return covariance, np.asarray(market_returns), market_variance, counts
+    market_variance = float(np.var(market_returns, ddof=1) * PERIODS_PER_YEAR)
+    info = {
+        "windowStart": prices[0]["date"].isoformat(),
+        "windowEnd": prices[-1]["date"].isoformat(),
+        "commonObservations": len(common),
+        "shrinkage": shrinkage,
+    }
+    return covariance, market_returns, market_variance, counts, info
 
 
 def _solve(mu: np.ndarray, sigma: np.ndarray, lam: float) -> np.ndarray:
@@ -122,8 +153,8 @@ def _price_validation_warnings(price_rows: list[dict[str, Any]], records: list[d
     for record in records:
         ticker = record["ticker"]
         forecast_year = record["forecastYear"]
-        previous = [row for row in price_rows if row["date"].year == forecast_year - 1 and row[ticker] is not None]
-        current = [row for row in price_rows if row["date"].year == forecast_year and row[ticker] is not None]
+        previous = [row for row in price_rows if row["date"].year == forecast_year - 1 and row.get(ticker) is not None]
+        current = [row for row in price_rows if row["date"].year == forecast_year and row.get(ticker) is not None]
         if not previous or not current:
             warnings.append(f"Thiếu giá để đối chiếu lợi suất lịch sử {forecast_year} của {ticker}.")
             continue
@@ -133,7 +164,7 @@ def _price_validation_warnings(price_rows: list[dict[str, Any]], records: list[d
             continue
         difference = price_return - sheet_return
         if abs(difference) > 0.05:
-            warnings.append(f"{ticker} ({forecast_year}): lợi suất từ CSV lệch {difference * 100:+.2f} điểm % so với workbook.")
+            warnings.append(f"{ticker} ({forecast_year}): lợi suất tính từ chuỗi giá lệch {difference * 100:+.2f} điểm % so với dữ liệu nguồn.")
     return warnings
 
 
@@ -165,7 +196,7 @@ def optimize_portfolio(data_year: int, tickers: list[str], gamma: float, delta: 
             altman["rFinTotal"] = altman["rFinBase"] + penalties[str(level)]
 
     price_rows = _load_prices()
-    covariance, _market_returns, market_variance, observations = _annualized_covariance(price_rows, tickers, data_year)
+    covariance, _market_returns, market_variance, observations, window = _annualized_covariance(price_rows, tickers, data_year)
     market = engine["params"]["market"].get(str(data_year))
     if not market or market_variance <= 0:
         raise HTTPException(status_code=422, detail=f"Không có MRP hợp lệ cho năm {data_year}.")
@@ -176,10 +207,6 @@ def optimize_portfolio(data_year: int, tickers: list[str], gamma: float, delta: 
 
     weights = _solve(mu + gamma * esg - delta * risk, covariance, lam)
     baseline_weights = _solve(mu, covariance, lam)
-    cutoff = date(data_year, 12, 31)
-    window_prices = [row for row in price_rows if row["date"] <= cutoff][-WINDOW_MONTHS - 1 :]
-    window_start = window_prices[0]["date"].isoformat()
-    window_end = window_prices[-1]["date"].isoformat()
     warnings = [
         "Bộ tham số notebook khởi đầu γ=0,30 và δ=0,25 được chọn ex-post trên kết quả 2022–2025; chưa phải kiểm định ngoài mẫu.",
         "Lợi suất lịch sử năm dự báo chỉ dùng để đối chiếu; không phải dự báo hay cam kết lợi nhuận.",
@@ -198,14 +225,17 @@ def optimize_portfolio(data_year: int, tickers: list[str], gamma: float, delta: 
         "gamma": gamma,
         "delta": delta,
         "riskAversionLambda": lam,
-        "windowStart": window_start,
-        "windowEnd": window_end,
+        "windowStart": window["windowStart"],
+        "windowEnd": window["windowEnd"],
         "windowMonths": WINDOW_MONTHS,
+        "returnFrequency": "weekly",
         "observations": observations,
+        "commonObservations": window["commonObservations"],
+        "covarianceShrinkage": window["shrinkage"],
         "weights": {ticker: float(weight) for ticker, weight in zip(tickers, weights)},
         "baselineWeights": {ticker: float(weight) for ticker, weight in zip(tickers, baseline_weights)},
         "metrics": _portfolio_metrics(weights, records, covariance),
         "baselineMetrics": _portfolio_metrics(baseline_weights, records, covariance),
         "warnings": warnings,
-        "source": "Kaggle notebook portfolio_esg.py; prices_monthly.csv from VNDirect adjusted close / VN-Index monthly close.",
+        "source": "Kaggle notebook portfolio_esg.py; covariance: lợi suất tuần 24 tháng (giá điều chỉnh VNDirect, VN-Index), co rút Ledoit-Wolf.",
     }

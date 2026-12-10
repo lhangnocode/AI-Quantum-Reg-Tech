@@ -17,11 +17,12 @@ Các endpoint này đang được dùng như API công khai, không cần API ke
 
 Đồng bộ được người dùng khởi chạy thủ công để tránh gọi nguồn theo mỗi lượt xem trang. Giá chỉ được ghi khi đủ chuỗi của 9 mã và VN-Index; thao tác ghi dùng file tạm rồi thay thế nguyên tử. Nếu báo cáo một mã lỗi, báo cáo lưu thành công trước đó được giữ lại và lỗi được hiển thị riêng.
 
-Mặc định đường dẫn lưu là `data/market_prices_monthly.csv`, `data/market_prices_daily.csv` và `data/latest_financial_data.json`. Khi triển khai trên máy chủ có filesystem tạm, gắn volume bền vững và đặt:
+Mặc định đường dẫn lưu là `data/market_prices_monthly.csv`, `data/market_prices_weekly.csv`, `data/market_prices_daily.csv` và `data/latest_financial_data.json`. File giá tuần được dựng lại toàn bộ từ lịch sử vừa tải (phiên cuối mỗi tuần; tuần vắt qua năm mới được tách để giữ phiên 31/12; bỏ tuần chưa kết thúc) và là đầu vào hiệp phương sai của bộ tối ưu. Khi triển khai trên máy chủ có filesystem tạm, gắn volume bền vững và đặt:
 
 ```env
 MARKET_PRICE_PATH=/var/data/market_prices_monthly.csv
 MARKET_PRICE_DAILY_PATH=/var/data/market_prices_daily.csv
+MARKET_PRICE_WEEKLY_PATH=/var/data/market_prices_weekly.csv
 LATEST_FINANCIAL_DATA_PATH=/var/data/latest_financial_data.json
 ```
 
