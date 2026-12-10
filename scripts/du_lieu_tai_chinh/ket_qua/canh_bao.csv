@@ -1,0 +1,67 @@
+﻿Ticker,Data_Year,Muc,Chi_tiet
+MSN,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+VNM,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+DBC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+HAG,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+BAF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+BAF,2021,beta_thieu_du_lieu,Chỉ có 4 tuần lợi suất
+VHC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+ANV,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SAB,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+MCH,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+PAN,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SBT,2023,hai_ky_trong_nam,"Có kỳ 2023-06-30 và 2023-12-31; dùng 2023-12-31. Có thể là kỳ chuyển đổi niên độ: kiểm tra số tháng của kỳ trên BCTC gốc trước khi so sánh doanh thu, lợi nhuận"
+SBT,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+HNG,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+KDC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+NAF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+QNS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+IDI,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+MML,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+HSL,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+LSS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+FMC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+HNM,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+CTP,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+VLC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+MPC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+TSC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+CMX,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SLS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+ANT,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+AFX,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+MCM,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SMB,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+KHS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+TFC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+ABT,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+ACL,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+CBS,2021,hai_ky_trong_nam,"Có kỳ 2021-06-30 và 2021-12-31; dùng 2021-12-31. Có thể là kỳ chuyển đổi niên độ: kiểm tra số tháng của kỳ trên BCTC gốc trước khi so sánh doanh thu, lợi nhuận"
+CBS,2024,thieu_bctc,API không có BCTC năm này
+CBS,2025,thieu_bctc,API không có BCTC năm này
+CBS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+CBS,2022,ky_khong_phai_31_12,Kỳ BCTC kết thúc 2022-06-30
+CBS,2023,thieu_chi_tieu,"Doanh_thu, LNTT"
+MLS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+VCF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+VSF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+APF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SEA,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+CAT,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+NSC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SGC,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+TT6,2021,thieu_gia,Không có giá đến 2021-12-31
+TT6,2022,thieu_gia,Không có giá đến 2022-12-31
+TT6,2023,thieu_gia,Không có giá đến 2023-12-31
+TT6,2024,beta_thieu_du_lieu,Chỉ có 22 tuần lợi suất
+ILA,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+LAF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SAF,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+PSL,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+BHN,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SKV,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+AGX,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+SKH,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+IFS,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+IDP,2021,so_cp_uoc_tinh,Vốn góp / 10.000 (chưa trừ cổ phiếu quỹ)
+IDP,2021,beta_thieu_du_lieu,Chỉ có 51 tuần lợi suất
