@@ -2,9 +2,13 @@
 """Backtest ngoài mẫu (walk-forward γ, δ) trên 154 mã — cùng mô hình, cùng lịch với scripts/du_lieu_31_ma.
 
 Quy tắc TẠM (nhóm chưa chốt):
-  - ESG: phân vị trong cùng nhóm ngành, trọng số chung 0,40E / 0,35S / 0,25G cho mọi ngành.
+  - ESG: phân vị trong cùng nhóm ngành. Trọng số E/S/G theo ngành ICB của từng mã, lấy từ trọng số cấp
+    "dimension" của S&P Global CSA 2026 (Weights Overview, portal.s1.spglobal.com/survey/documents/CSA_Weights.pdf),
+    ánh xạ ICB → ngành S&P ở TRONG_SO_NGANH. Đặt TRONG_SO_THEO_NGANH = False để quay lại 0,40/0,35/0,25.
+  - Ngưỡng tối thiểu: mã có dưới NGUONG_ESG chỉ số ESG đạt kiểm tra (OK) trong năm báo cáo thì không xếp hạng ESG
+    → không vào danh mục kỳ đó.
   - Altman Z″ (1995) cho ngành ICB không sản xuất (bất động sản, điện, nước, dầu khí, vận tải, bán lẻ, công nghệ…);
-    Z gốc cho sản xuất. Rf, MRP giữ như cũ. Chưa có ngưỡng tối thiểu số chỉ số ESG.
+    Z gốc cho sản xuất. Rf, MRP giữ như cũ.
   - Mỗi mã tối đa 40% (như 31 mã). Chạy 2 phương án: không giới hạn ngành, và mỗi nhóm ngành tối đa 30%.
 Ghi kết quả vào scripts/du_lieu_154_ma/ket_qua/.
 Chạy: python backtest_154.py
@@ -36,6 +40,26 @@ ICB_KHONG_SX = {"Dịch vụ Đầu tư Bất Động Sản", "Điện lực", "
                 "Bán lẻ", "Phần mềm & Dịch vụ máy tính", "Viễn thông cố định", "Du lịch & Giải trí",
                 "Dụng cụ & dịch vụ y tế"}
 
+NGUONG_ESG = 8
+TRONG_SO_THEO_NGANH = True
+# ICB (cong_ty.csv, cột Nganh) → (mã ngành S&P CSA 2026, E, S, G&Economic) theo trang tương ứng của CSA_Weights.pdf.
+TRONG_SO_NGANH = {
+    "Sản xuất thực phẩm": ("FOA", 37, 31, 32), "Đồ uống": ("BVG", 36, 34, 30), "Bán lẻ": ("RTS", 30, 34, 36),
+    "Hàng gia dụng": ("DHP", 30, 34, 36), "Ôtô & phụ tùng ôtô": ("ATX", 39, 28, 33),
+    "Dịch vụ Đầu tư Bất Động Sản": ("REM", 37, 34, 29), "Phần mềm & Dịch vụ máy tính": ("TSV", 27, 36, 37),
+    "Viễn thông cố định": ("TLS", 25, 39, 36), "Dược phẩm & công nghệ sinh học": ("DRG", 18, 43, 39),
+    "Dụng cụ & dịch vụ y tế": ("HEA", 15, 43, 42), "Hàng hóa cá nhân": ("TEX", 37, 33, 30),
+    "Công nghiệp tổng hợp": ("IDD", 35, 31, 34), "Hóa chất": ("CHM", 38, 33, 29),
+    "Du lịch & Giải trí": ("AIR", 33, 37, 30),  # chỉ gồm VJC, HVN (hàng không)
+    "Dụng cụ điện & Điện tử": ("ELQ", 35, 30, 35), "Giao thông công nghiệp": ("TRA", 29, 42, 29),
+    "Khai thác mỏ": ("MNX", 37, 32, 31), "Kim loại công nghiệp": ("STL", 37, 33, 30),
+    "Xây dựng & Vật liệu": ("CON", 33, 33, 34), "Dụng cụ, dịch vụ & Phân phối Dầu": ("OIE", 35, 31, 34),
+    "Ga, nước & dịch vụ công cộng gia dụng": ("GAS+MUW", 42.5, 33, 24.5),  # trung bình GAS (38/36/26) và MUW (47/30/23)
+    "Sản xuất dầu khí": ("OGR", 40, 24, 36), "Điện lực": ("ELC", 45, 32, 23),
+}
+import csv as _csv  # noqa: E402
+NGANH = {r["Ticker"]: r["Nganh"] for r in _csv.DictReader(open(HERE.parents[1] / "data/du_lieu_154_ma/cong_ty.csv", encoding="utf-8-sig"))}
+
 ds_moi, _ = nap_ma_moi()
 NHOM = {ma: NHOM_FNB for ma in bt.TANG1} | {r["Ticker"]: r["Nhom"] for r in ds_moi}
 ICB = {r["Ticker"]: r["Nganh_ICB"] for r in ds_moi}  # 31 mã F&B: sản xuất thực phẩm → Z gốc
@@ -43,15 +67,57 @@ bt.TANG1 = list(bt.TANG1) + [r["Ticker"] for r in ds_moi]  # mot_ky duyệt danh
 _diem_esg_goc = bt.diem_esg
 
 
+def trong_so(ma):
+    if not TRONG_SO_THEO_NGANH:
+        return 0.40, 0.35, 0.25
+    _, e, s, g = TRONG_SO_NGANH[NGANH[ma]]
+    return e / 100, s / 100, g / 100
+
+
+def diem_nhom(gia_tri, doanh_thu):
+    """Như bt.diem_esg (phân vị từng chỉ tiêu, trụ cột = trung bình) nhưng trọng số E/S/G theo ngành của từng mã."""
+    for ma, v in gia_tri.items():
+        if "E_01" in v and doanh_thu.get(ma):
+            v["E_02"] = v["E_01"] / doanh_thu[ma]
+    ds = list(gia_tri)
+    tru = {ma: {"E": [], "S": [], "G": []} for ma in ds}
+    for ct, (loai, cuc) in bt.ESG_LOAI.items():
+        peer = {ma: gia_tri[ma].get(ct, 0) for ma in ds} if loai == "Bool" else \
+            {ma: gia_tri[ma][ct] for ma in ds if ct in gia_tri[ma]}
+        vals = list(peer.values())
+        for ma, x in peer.items():
+            worse = sum(1 for p in vals if (p > x if cuc == "-" else p < x))
+            tie = sum(1 for p in vals if p == x)
+            tru[ma][ct[0]].append((worse + 0.5 * tie) / len(vals))
+    tb = lambda a: sum(a) / len(a) if a else 0.0
+    kq = {}
+    for ma, t in tru.items():
+        we, ws, wg = trong_so(ma)
+        kq[ma] = we * tb(t["E"]) + ws * tb(t["S"]) + wg * tb(t["G"])
+    return kq
+
+
 def diem_esg_theo_nganh(gia_tri, doanh_thu):
     kq = {}
     for n in set(NHOM[m] for m in gia_tri):
         nh = [m for m in gia_tri if NHOM[m] == n]
-        kq.update(_diem_esg_goc({m: gia_tri[m] for m in nh}, {m: doanh_thu.get(m) for m in nh}))
+        kq.update(diem_nhom({m: gia_tri[m] for m in nh}, {m: doanh_thu.get(m) for m in nh}))
     return kq
 
 
+_esg_nam_goc = bt.esg_nam
+DUOI_NGUONG = {}
+
+
+def esg_nam_co_nguong(y):
+    """Bỏ mã có dưới NGUONG_ESG ô OK trong năm y (đếm trước khi tính E_02) → mot_ky coi như không có ESG → loại."""
+    kq = _esg_nam_goc(y)
+    DUOI_NGUONG[y] = sorted(m for m, v in kq.items() if len(v) < NGUONG_ESG and m in NGANH)
+    return {m: v for m, v in kq.items() if len(v) >= NGUONG_ESG}
+
+
 bt.diem_esg = diem_esg_theo_nganh
+bt.esg_nam = esg_nam_co_nguong
 
 
 def toi_uu(mu, S, lam, ma, tran_nganh):
@@ -137,6 +203,8 @@ def ap_z2(c):
 def main():
     OUT.mkdir(exist_ok=True)
     ctx = {n: bt.mot_ky(n, chi_chuan_bi=True) for n in NAM}
+    for y, ds in sorted(DUOI_NGUONG.items()):
+        print(f"Năm ESG {y}: {len(ds)} mã dưới {NGUONG_ESG} chỉ số → không xếp hạng: {', '.join(ds)}")
     for n in NAM:
         print(f"{n}: Z″ cho {ap_z2(ctx[n])} mã không sản xuất")
     for n in NAM:
