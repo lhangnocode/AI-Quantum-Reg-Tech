@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Backtest ngoài mẫu (walk-forward γ, δ) trên 154 mã — cùng mô hình, cùng lịch với scripts/du_lieu_31_ma.
+"""Backtest walk-forward (γ, δ chỉ chọn từ các kỳ trước ngày mua) trên 154 mã — cùng mô hình, cùng lịch với scripts/du_lieu_31_ma.
 
 Quy tắc TẠM (nhóm chưa chốt):
   - ESG: phân vị trong cùng nhóm ngành. Trọng số E/S/G theo ngành ICB của từng mã, lấy từ trọng số cấp
@@ -164,19 +164,19 @@ def chay(ctx, tran, nhan):
         for m, x in zip(c["ma"], w):
             nganh[NHOM[m]] = nganh.get(NHOM[m], 0) + x
         dong.append(dict(phuong_an=nhan, nam_mua=n, so_ma=len(c["ma"]), hoc_tu=f"{hoc[0]}–{hoc[-1]}", gamma=g, delta=d,
-                         ngoai_mau=kq[(n, g, d)]["ky"], co_dinh_030_025=kq[(n, 0.3, 0.25)]["ky"],
+                         mo_hinh=kq[(n, g, d)]["ky"], co_dinh_030_025=kq[(n, 0.3, 0.25)]["ky"],
                          khong_esg=kq[(n, 0.0, 0.0)]["ky"], deu_nhau=float(c["thuc"].mean()) - bt.PHI_GIAO_DICH,
                          vnindex=v1["close"] / v0["close"] - 1,
                          danh_muc=", ".join(f"{m} {x:.0%}" for m, x in top if x > 0.01),
                          theo_nganh=", ".join(f"{k} {v:.0%}" for k, v in sorted(nganh.items(), key=lambda t: -t[1]) if v > 0.01)))
         x = dong[-1]
-        print(f"{n}: {x['so_ma']} mã | học {x['hoc_tu']} → γ={g}, δ={d} | ngoài mẫu {x['ngoai_mau']:+.1%} | cố định {x['co_dinh_030_025']:+.1%} "
+        print(f"{n}: {x['so_ma']} mã | học {x['hoc_tu']} → γ={g}, δ={d} | mô hình {x['mo_hinh']:+.1%} | cố định {x['co_dinh_030_025']:+.1%} "
               f"| không ESG {x['khong_esg']:+.1%} | đều {x['deu_nhau']:+.1%} | VNI {x['vnindex']:+.1%}\n      {x['danh_muc']}\n      ngành: {x['theo_nganh']}")
-    for key in ("ngoai_mau", "co_dinh_030_025", "khong_esg", "deu_nhau", "vnindex"):
+    for key in ("mo_hinh", "co_dinh_030_025", "khong_esg", "deu_nhau", "vnindex"):
         het = np.prod([1 + x[key] for x in dong]) - 1
         du = np.prod([1 + x[key] for x in dong if x["nam_mua"] <= 2025]) - 1
         print(f"{key:16s} lũy kế 5/2023–4/2026: {du:+.1%} | đến nay: {het:+.1%}")
-    for ten, chon in (("ngoai_mau", lambda x: (x["gamma"], x["delta"])), ("co_dinh_030_025", lambda x: (0.3, 0.25)),
+    for ten, chon in (("mo_hinh", lambda x: (x["gamma"], x["delta"])), ("co_dinh_030_025", lambda x: (0.3, 0.25)),
                       ("khong_esg", lambda x: (0.0, 0.0))):
         print(f"{ten:16s} Sharpe tháng {sharpe([kq[(x['nam_mua'], *chon(x))] for x in dong]):.2f}")
     do_nhay = [[g] + [round(sharpe([kq[(n, g, d)] for n in NAM]), 2) for d in LUOI] for g in LUOI]
@@ -234,7 +234,7 @@ def main():
         tat_ca += dong
         with open(OUT / f"do_nhay_{f}.csv", "w", newline="", encoding="utf-8-sig") as fh:
             w = csv.writer(fh); w.writerow(["gamma\\delta"] + LUOI); w.writerows(do_nhay)
-    with open(OUT / "ngoai_mau_154.csv", "w", newline="", encoding="utf-8-sig") as fh:
+    with open(OUT / "backtest_154_ma.csv", "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.DictWriter(fh, fieldnames=list(tat_ca[0])); w.writeheader(); w.writerows(tat_ca)
 
 
