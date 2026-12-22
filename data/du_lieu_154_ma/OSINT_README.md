@@ -6,4 +6,4 @@
 - `OSINT_154_ma_nguon.csv`: ngày, cơ quan, mức đề xuất và link của từng sự kiện. Nguồn của 9 dòng nhóm đã duyệt nằm trong bộ dữ liệu 31 mã.
 - Mã không có dòng: chưa phát hiện, chưa xác minh được hoặc chưa đưa vào bảng. Không có nghĩa là không vi phạm.
 
-Backtest có OSINT: `python scripts/du_lieu_154_ma/backtest_154.py --osint`, kết quả ở `scripts/du_lieu_154_ma/ket_qua/backtest_OSINT_154_ma/` (điều kiện đo: xem README trong thư mục đó).
+Backtest có OSINT: `python scripts/du_lieu_154_ma/backtest_154.py --osint`, kết quả ở `scripts/du_lieu_154_ma/ket_qua/backtest_OSINT_154_ma/` (điều kiện đo: xem báo cáo sản phẩm, mục 1.3).
