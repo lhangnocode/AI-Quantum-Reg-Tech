@@ -15,10 +15,10 @@ describe("chỉ tiêu ESG công bố (GOC_ESG.csv, năm 2025)", async () => {
     expect(set.indicators).toHaveLength(32);
     expect(set.indicators.map((i) => i.code)).toContain("G_07");
     expect(new Set(set.indicators.map((i) => i.pillar))).toEqual(new Set(["E", "S", "G"]));
-    expect(all).toHaveLength(153); // 154 mã, SBT chưa có báo cáo 2025
+    expect(all).toHaveLength(154); // SBT có báo cáo 2025 từ 22/12/2026
     expect(new Set(Object.values(set.groups ?? {})).size).toBe(11);
-    expect(peers).toHaveLength(30);
-    expect(peers).not.toContain("SBT"); // chưa có báo cáo 2025
+    expect(peers).toHaveLength(31);
+    expect(peers).toContain("SBT");
   });
 
   it("đếm thực hành / số liệu định lượng", () => {
@@ -35,9 +35,10 @@ describe("chỉ tiêu ESG công bố (GOC_ESG.csv, năm 2025)", async () => {
     expect(rankInPeers(set, e09, "MCH", peers)).toEqual({ rank: 1, of: 8 }); // 48,9%
     expect(rankInPeers(set, e09, "NAF", peers)).toEqual({ rank: 8, of: 8 });
     const e02 = set.indicators.find((i) => i.code === "E_02")!; // cường độ phát thải, (−)
-    expect(rankInPeers(set, e02, "SAB", peers)).toEqual({ rank: 1, of: 7 }); // thấp nhất (3,06 tấn CO2e/tỷ đồng)
-    expect(rankInPeers(set, e02, "VNM", peers)).toEqual({ rank: 3, of: 7 });
-    expect(rankInPeers(set, e02, "BAF", peers)).toEqual({ rank: 7, of: 7 });
+    expect(rankInPeers(set, e02, "SBT", peers)).toEqual({ rank: 1, of: 8 }); // thấp nhất trong nhóm F&B
+    expect(rankInPeers(set, e02, "SAB", peers)).toEqual({ rank: 2, of: 8 });
+    expect(rankInPeers(set, e02, "VNM", peers)).toEqual({ rank: 4, of: 8 });
+    expect(rankInPeers(set, e02, "BAF", peers)).toEqual({ rank: 8, of: 8 });
     expect(rankInPeers(set, e02, "KDC", peers)).toBeNull(); // chưa có số qua kiểm tra
   });
 

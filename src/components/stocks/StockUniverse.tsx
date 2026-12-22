@@ -128,9 +128,9 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-xs">
-              <thead><tr className="border-b text-muted-foreground"><th className="w-10 p-2">Chọn</th><th className="p-2">Mã / doanh nghiệp</th><th className="p-2">Nhóm ngành / ngành</th><th className="p-2">Sàn</th><th className="p-2">Lợi suất kỳ vọng</th><th className="p-2">Điểm ESG</th><th className="p-2">Điểm Altman Z</th><th className="p-2">Vùng rủi ro</th><th className="p-2">Rủi ro tài chính</th><th className="p-2">Sự kiện công khai</th></tr></thead>
+              <thead><tr className="border-b text-muted-foreground"><th className="w-10 p-2">Chọn</th><th className="p-2">Mã / doanh nghiệp</th><th className="p-2">Nhóm ngành / ngành</th><th className="p-2">Sàn</th><th className="p-2">Lợi suất kỳ vọng</th><th className="p-2">Điểm ESG</th><th className="p-2">Điểm Altman Z</th><th className="p-2">Vùng rủi ro</th><th className="p-2">Rủi ro tài chính</th><th className="p-2">Sự kiện 36 tháng</th></tr></thead>
               <tbody>{filtered.map((item) => {
-                const { company, zscore, esg, events, rfinTotal } = item;
+                const { company, zscore, esg, allEvents, rfinTotal } = item;
                 const checked = selected.includes(company.ticker);
                 const detailHref = `/company/${company.ticker}`;
                 const zoneLabel: Record<string, string> = { safe: "An toàn", grey: "Vùng xám", distress: "Nguy cơ" };
@@ -139,7 +139,7 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
                   <td className="p-2"><Link href={detailHref} className="font-semibold text-primary hover:underline">{company.ticker}</Link><div className="max-w-64 truncate text-muted-foreground">{company.name}</div></td>
                   <td className="p-2"><div>{company.industryGroup ?? "—"}</div><div className="text-muted-foreground">{company.subsector}</div></td><td className="p-2">{company.exchange === "TODO" ? "—" : company.exchange}</td>
               <td className="p-2 font-mono">{formatPct(company.expectedReturn)}</td><td className="p-2 font-mono">{formatNumber(esg.esgScore)}</td><td className="p-2 font-mono" title={`Mô hình ${zscore.model}`}>{formatNumber(zscore.z)}{zscore.model === "Z″" && <span className="ml-1 text-[10px] text-muted-foreground">Z″</span>}</td>
-                  <td className="p-2"><Badge variant="outline">{zoneLabel[zscore.zone] ?? zscore.zone}</Badge></td><td className="p-2 font-mono">{formatNumber(rfinTotal)}</td><td className="p-2">{events.length ? <Badge variant="secondary">{events.length} sự kiện</Badge> : <span className="text-muted-foreground">{company.osintReviewed === false ? "Chưa rà soát" : "Không có"}</span>}</td>
+                  <td className="p-2"><Badge variant="outline">{zoneLabel[zscore.zone] ?? zscore.zone}</Badge></td><td className="p-2 font-mono">{formatNumber(rfinTotal)}</td><td className="p-2">{allEvents.length ? <Badge variant="secondary" title={allEvents.map((e) => `${e.date} · ${e.title}`).join("\n")}>{allEvents.length} sự kiện</Badge> : <span className="text-muted-foreground">{company.osintReviewed === false ? "Chưa rà soát" : "Không có"}</span>}</td>
                 </tr>;
               })}</tbody>
             </table>

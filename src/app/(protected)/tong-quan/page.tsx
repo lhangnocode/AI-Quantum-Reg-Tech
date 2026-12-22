@@ -20,8 +20,9 @@ export default async function DashboardPage() {
     );
   }
 
-  const osintAlerts = items.reduce((n, i) => n + i.events.length, 0);
-  const osintTickers = items.filter((i) => i.events.length > 0).map((i) => i.company.ticker);
+  // Sự kiện xử phạt / phản ánh trong 36 tháng gần nhất (đã rà soát cho cả 154 mã).
+  const osintAlerts = items.reduce((n, i) => n + i.allEvents.length, 0);
+  const osintTickers = items.filter((i) => i.allEvents.length > 0).map((i) => i.company.ticker);
   const distress = items.filter((i) => i.zscore.zone === "distress").map((i) => i.company.ticker);
   const groupCount = new Set(items.map((i) => i.company.industryGroup).filter(Boolean)).size;
   const fnb = items.filter((i) => i.company.dataset === "31 mã F&B").length;
@@ -32,7 +33,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard label="Doanh nghiệp theo dõi" value={String(items.length)} hint={groupCount > 1 ? `${groupCount} nhóm ngành · ${fnb} mã F&B trọng tâm` : "Ngành thực phẩm và đồ uống"} icon={Building2} />
         <StatCard
-          label="Sự kiện cần lưu ý"
+          label="Sự kiện 36 tháng"
           value={String(osintAlerts)}
           hint={osintTickers.length ? listHint(osintTickers) : "Không có"}
           icon={AlertTriangle}
