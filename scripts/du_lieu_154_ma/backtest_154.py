@@ -12,7 +12,7 @@ Quy tắc TẠM (nhóm chưa chốt):
   - Mỗi mã tối đa 40% (như 31 mã). Chạy 2 phương án: không giới hạn ngành, và mỗi nhóm ngành tối đa 30%.
 Ghi kết quả vào scripts/du_lieu_154_ma/ket_qua/.
 Chạy: python backtest_154.py            (không có OSINT, ghi ket_qua/)
-      python backtest_154.py --osint    (R_fin + P_OSINT của năm dữ liệu t, ghi ket_qua/co_osint/)
+      python backtest_154.py --osint    (R_fin + P_OSINT của năm dữ liệu t, ghi ket_qua/co_osint_du_ma/)
 """
 from __future__ import annotations
 
@@ -216,7 +216,7 @@ def main():
     global OUT
     osint = "--osint" in sys.argv
     if osint:
-        OUT = OUT / "co_osint"
+        OUT = OUT / "co_osint_du_ma"
     OUT.mkdir(exist_ok=True)
     ctx = {n: bt.mot_ky(n, chi_chuan_bi=True) for n in NAM}
     for y, ds in sorted(DUOI_NGUONG.items()):

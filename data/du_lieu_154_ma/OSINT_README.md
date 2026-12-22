@@ -7,5 +7,5 @@
 - Mã không có dòng nghĩa là chưa phát hiện hoặc chưa xác minh được, không có nghĩa là không vi phạm.
 - 22/12/2026: bổ sung FPT 2022, CTR 2025, STK 2025 (cùng mức 2).
 
-Backtest có OSINT: `python scripts/du_lieu_154_ma/backtest_154.py --osint`, kết quả ở `scripts/du_lieu_154_ma/ket_qua/co_osint/`.
+Backtest có OSINT: `python scripts/du_lieu_154_ma/backtest_154.py --osint`, kết quả ở `scripts/du_lieu_154_ma/ket_qua/co_osint_du_ma/` (+58,1%). Bản chưa tính FPT, CTR, STK (+68,6%, số chính trong báo cáo): `ket_qua/co_osint/`.
 Kết quả chính trong báo cáo là bản không có OSINT.
