@@ -81,7 +81,10 @@ describe("dữ liệu màn hình sinh từ bộ dữ liệu 154 mã", () => {
         expect(o.zscore.rfinBase, o.company.ticker).toBeCloseTo(Number(ref.R_fin_base), 6);
       }
       expect(o.company.expectedReturn, o.company.ticker).toBeCloseTo(Number(ref.Ri_CAPM), 6);
-      expect(o.esg.esgScore, o.company.ticker).toBeCloseTo(Number(ref.ESG_Total), 6);
+      // ESG tổng dùng trọng số theo ngành; ESG_Total của kiem_tra.csv vẫn theo 40/35/25 → đối chiếu riêng từ pillars.
+      const { pillars, weights } = record.calculated.esg;
+      expect(o.esg.esgScore, o.company.ticker).toBeCloseTo((weights.E * pillars.E + weights.S * pillars.S + weights.G * pillars.G) / 100, 9);
+      expect(0.4 * pillars.E + 0.35 * pillars.S + 0.25 * pillars.G, o.company.ticker).toBeCloseTo(Number(ref.ESG_Total), 6);
     }
   });
 

@@ -17,7 +17,7 @@ export default async function PortfolioPage() {
     calculated: {
       altman: calculated.altman, returns: calculated.returns,
       osint: { ...calculated.osint, events: calculated.osint.events.map(({ decisionYear, forecastYear: fy, level, entity, summary, sourceUrl }) => ({ decisionYear, forecastYear: fy, level, entity, summary, sourceUrl })) },
-      esg: { pillars: calculated.esg.pillars, total: calculated.esg.total, sourceYear: calculated.esg.sourceYear },
+      esg: { pillars: calculated.esg.pillars, total: calculated.esg.total, weights: calculated.esg.weights, sourceYear: calculated.esg.sourceYear },
     },
   }));
   const companies = Object.fromEntries(Object.entries(data.companies).map(([ticker, c]) => [ticker, { name: c.shortName || c.name, industryGroup: c.industryGroup ?? "Khác", dataset: c.dataset }]));
