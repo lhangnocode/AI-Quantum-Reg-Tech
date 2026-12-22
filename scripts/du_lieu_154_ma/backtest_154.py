@@ -12,7 +12,7 @@ Quy tắc TẠM (nhóm chưa chốt):
   - Mỗi mã tối đa 40% (như 31 mã). Chạy 2 phương án: không giới hạn ngành, và mỗi nhóm ngành tối đa 30%.
 Ghi kết quả vào scripts/du_lieu_154_ma/ket_qua/.
 Chạy: python backtest_154.py            (không có OSINT, ghi ket_qua/)
-      python backtest_154.py --osint    (R_fin + P_OSINT của năm dữ liệu t, ghi ket_qua/co_osint_du_ma/)
+      python backtest_154.py --osint    (R_fin + P_OSINT của năm dữ liệu t, ghi ket_qua/backtest_OSINT_154_ma/)
 """
 from __future__ import annotations
 
@@ -204,7 +204,7 @@ def ap_z2(c):
 def ap_osint(c, nam_du_lieu):
     """R_fin,total = R_fin + P_OSINT (mức cao nhất trong năm dữ liệu t). Mã không có dòng = 0 (chưa phát hiện/chưa rà soát)."""
     p = {r["Ticker"]: float(r["P_OSINT"]) for r in _csv.DictReader(
-        open(HERE.parents[1] / "data/du_lieu_154_ma/OSINT_ma_nam.csv", encoding="utf-8-sig")) if int(r["Year"]) == nam_du_lieu}
+        open(HERE.parents[1] / "data/du_lieu_154_ma/OSINT_154_ma.csv", encoding="utf-8-sig")) if int(r["Year"]) == nam_du_lieu}
     co = 0
     for i, m in enumerate(c["ma"]):
         if m in p:
@@ -216,7 +216,7 @@ def main():
     global OUT
     osint = "--osint" in sys.argv
     if osint:
-        OUT = OUT / "co_osint_du_ma"
+        OUT = OUT / "backtest_OSINT_154_ma"
     OUT.mkdir(exist_ok=True)
     ctx = {n: bt.mot_ky(n, chi_chuan_bi=True) for n in NAM}
     for y, ds in sorted(DUOI_NGUONG.items()):
