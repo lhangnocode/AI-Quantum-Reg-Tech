@@ -82,7 +82,6 @@ type OptimizerPayload = {
   warnings?: string[];
 };
 
-const money = (amount: number) => new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 }).format(amount);
 const SOLVER_LABELS: Record<QuboSolverUsed | QuboSolver, string> = {
   auto: "Tự động",
   exact: "Vét cạn (cổ điển)",
@@ -93,10 +92,9 @@ const CANDIDATE_LIMIT = 12;
 const QAOA_MAX_CANDIDATES = 14;
 const EXACT_MAX_CANDIDATES = 16;
 
-export function PortfolioOptimizer({ dataYear, tickers, capital, acceptedOsintLevels, onApply }: {
+export function PortfolioOptimizer({ dataYear, tickers, acceptedOsintLevels, onApply }: {
   dataYear: number;
   tickers: string[];
-  capital: number;
   acceptedOsintLevels: Record<string, number>;
   onApply: (weights: Record<string, number>, method: OptimizerMethod, quboMode?: QuboMode) => void;
 }) {
@@ -345,17 +343,6 @@ export function PortfolioOptimizer({ dataYear, tickers, capital, acceptedOsintLe
             <Metric label="Rủi ro tài chính" value={currentResult.metrics.rFinTotal} />
           </div>
           {currentResult.qubo && <QuboResult qubo={currentResult.qubo} />}
-          <p className="text-xs text-muted-foreground">Đầu vào: tài chính {currentResult.dataYear} · ESG {currentResult.esgDataYear} · Rf {formatPct(currentResult.riskFreeRate, 2)}{currentResult.dataYear === 2025 ? " (lãi suất trúng thầu TPCP 10 năm)" : " theo workbook"}.</p>
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[360px] text-left text-xs">
-              <thead><tr className="border-b bg-muted/30 text-muted-foreground"><th className="p-2">Mã</th><th className="p-2">{currentResult.method === "qubo" ? (currentResult.qubo?.mode === "hybrid" ? "Tỷ trọng hybrid (SLSQP)" : "Tỷ trọng QUBO đều") : "Tỷ trọng đề xuất"}</th><th className="p-2">Vốn đề xuất</th></tr></thead>
-              <tbody>{resultTickers(currentResult).map((ticker) => <tr key={ticker} className="border-b last:border-0">
-                <td className="p-2 font-semibold">{ticker}</td>
-                <td className="p-2 font-mono">{formatPct(currentResult.weights[ticker], 2)}</td>
-                <td className="p-2 font-mono">{money(capital * currentResult.weights[ticker])} ₫</td>
-              </tr>)}</tbody>
-            </table>
-          </div>
           {currentResult.method === "qubo" && currentResult.qubo && (
             <p className="text-[11px] text-muted-foreground">
               Đã chọn {currentResult.qubo.selectedTickers.length}/{currentResult.qubo.candidateTickers.length} mã · dữ liệu point-in-time {currentResult.dataYear} · mô phỏng CPU.
@@ -365,15 +352,6 @@ export function PortfolioOptimizer({ dataYear, tickers, capital, acceptedOsintLe
       </CardContent>
     </Card>
   );
-}
-
-function resultTickers(result: OptimizerPayload): string[] {
-  if (result.method === "qubo") {
-    return [...result.tickers]
-      .filter((ticker) => (result.weights[ticker] ?? 0) > 1e-9)
-      .sort((a, b) => (result.weights[b] ?? 0) - (result.weights[a] ?? 0));
-  }
-  return result.tickers;
 }
 
 function QuboResult({ qubo }: { qubo: QuboDetails }) {

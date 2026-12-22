@@ -7,34 +7,17 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/format";
 import { formatOsintPeriod, getOsintPeriod } from "@/lib/osint-period";
+import { hydrateOsintScans, startOsintScan, useOsintScans, type OsintFinding, type OsintStatus } from "@/store/osint-scans";
 
-type Status = "Needs review" | "Verified" | "Rejected" | "Already in assessment";
-type Finding = {
-  ticker: string; title: string; source: string; url: string; sourceProvider?: string; searchCategory?: string; readerProvider?: string;
-  status: Status; reviewed?: boolean; penaltyLevel?: number; acceptedLevel?: number; excerpt?: string; publishedAt?: string; eventDate?: string;
-  alreadyInAssessment?: boolean;
-  agentClaim?: { quote: string; authority: string; amountText: string; quoteVerified: boolean };
-  aiProposal?: { related: boolean; eventType: string; severity: number | null; confidence: number; evidenceQuote: string; rationale: string };
-};
-type ScanPayload = {
-  mode?: string;
-  from_date?: string;
-  to_date?: string;
-  warnings?: string[];
-  findings?: Finding[];
-  workflow?: string[];
-  providers?: string[];
-  duration_ms?: number;
-  graph?: { available?: boolean; matched_tickers?: string[] };
-  search?: { runs?: Array<{ status?: string }>; credits_used?: number; pages_read?: number; agent_quotes_verified?: number; prompts?: Record<string, string> };
-  ai?: { mode?: string; provider?: string; model?: string; proposal_count?: number; validated_quote_count?: number; warning?: string };
-};
+type Status = OsintStatus;
+type Finding = OsintFinding;
 
 const CATEGORY: Record<string, string> = { tax: "Thuế", environment: "Môi trường", securities: "Chứng khoán", administrative: "Hành chính", other: "Khác" };
 const LEVELS = [1, 2, 3] as const;
-const POLL_MS = 3000;
-const MAX_WAIT_MS = 10 * 60 * 1000; // Firecrawl Agent thường mất vài phút; dừng chờ ở phía trình duyệt sau 10 phút.
-const LOOKBACK_OPTIONS = [6, 12, 24, 36, 60] as const;
+/** Chỉ cho quét 6 hoặc 12 tháng gần nhất (backend cũng chặn khoảng > 12 tháng). */
+const LOOKBACK_OPTIONS = [6, 12] as const;
+const DEFAULT_LOOKBACK = 12;
+const EMPTY: Finding[] = [];
 
 /** Mức người duyệt đã chấp nhận cao nhất (0 nếu không có). */
 export function acceptedLevel(findings: { status: string; acceptedLevel?: number }[]) {
@@ -45,10 +28,12 @@ export function acceptedLevel(findings: { status: string; acceptedLevel?: number
  * Quét OSINT trong khoảng ngày đã chọn bằng Firecrawl Agent. Sự kiện mới chỉ là ứng viên: người dùng mở
  * nguồn, chọn mức 1–3 rồi chấp nhận. P_OSINT = bảng Params theo mức cao nhất (sự kiện đã duyệt trong bộ dữ liệu
  * và sự kiện vừa chấp nhận), không cộng dồn. Kết quả chỉ dùng trong phiên, chưa ghi vào hồ sơ.
+ * Lượt quét chạy nền (store `osint-scans`): rời trang rồi quay lại vẫn thấy tiến độ và kết quả.
  */
-export function OsintScanner({ ticker, fromDate, toDate, rfinBase, workbookLevel, penaltyTable, existingUrls = [], onAcceptedLevel }: {
+export function OsintScanner({ ticker, toDate, rfinBase, workbookLevel, penaltyTable, existingUrls = [], onAcceptedLevel }: {
   ticker: string;
-  fromDate: string;
+  /** Không dùng để quét (khung quét 6/12 tháng tính tới toDate); giữ để tương thích. */
+  fromDate?: string;
   toDate: string;
   rfinBase: number;
   /** Mức cao nhất của sự kiện đã duyệt trong workbook cho năm này. */
@@ -58,69 +43,40 @@ export function OsintScanner({ ticker, fromDate, toDate, rfinBase, workbookLevel
   existingUrls?: string[];
   onAcceptedLevel?: (ticker: string, level: number) => void;
 }) {
-  const [lookbackMonths, setLookbackMonths] = useState(36);
-  const [period, setPeriod] = useState({ fromDate, toDate });
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [findings, setFindings] = useState<Finding[]>([]);
-  const [meta, setMeta] = useState<ScanPayload>({});
-  const [elapsed, setElapsed] = useState(0);
-  const cancelled = useRef(false);
-  // Đặt lại cờ khi mount: React StrictMode (dev) mount → unmount → mount, nếu không reset thì cờ kẹt ở true
-  // và vòng poll thoát ngay với "Đã rời trang".
+  const entry = useOsintScans((s) => s.scans[ticker]);
+  const patch = useOsintScans((s) => s.patch);
+  // Lượt quét cũ trong phiên có thể dùng khung dài hơn – chỉ giữ lại nếu vẫn là 6/12 tháng.
+  const savedLookback = LOOKBACK_OPTIONS.find((months) => months === entry?.lookbackMonths);
+  const [lookbackMonths, setLookbackMonths] = useState<number>(savedLookback ?? DEFAULT_LOOKBACK);
+  const [period, setPeriod] = useState(() => (savedLookback && entry ? entry.period : getOsintPeriod(new Date(toDate), DEFAULT_LOOKBACK)));
+  const [now, setNow] = useState(() => Date.now());
+  const busy = entry?.status === "running";
+  const findings = entry?.findings ?? EMPTY;
+  const meta = entry?.meta ?? {};
+  const message = entry?.message ?? "";
+  const elapsed = busy ? Math.max(0, Math.round((now - entry.startedAt) / 1000)) : 0;
+
+  useEffect(() => { void hydrateOsintScans(); }, []);
   useEffect(() => {
-    cancelled.current = false;
-    return () => { cancelled.current = true; };
-  }, []);
+    if (!busy) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
 
-  /** POST bắt đầu job; nếu backend trả scan_id thì hỏi trạng thái tới khi xong. Fallback workbook trả kết quả ngay. */
-  async function runScan(): Promise<ScanPayload> {
-    const response = await fetch("/api/osint/scan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tickers: [ticker], from_date: period.fromDate, to_date: period.toDate }) });
-    const started = await response.json();
-    if (!response.ok) throw new Error(started.error ?? "OSINT scan thất bại");
-    if (!started.scan_id) return started;
-    const t0 = Date.now();
-    while (!cancelled.current) {
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      setElapsed(Math.round((Date.now() - t0) / 1000));
-      const poll = await fetch(`/api/osint/scan/${started.scan_id}`, { cache: "no-store" });
-      const job = await poll.json();
-      if (!poll.ok) throw new Error(job.error ?? "Không đọc được trạng thái lượt quét.");
-      if (job.status === "completed") return job.result;
-      if (job.status === "failed") throw new Error(job.error ?? "OSINT scan thất bại.");
-      if (Date.now() - t0 > MAX_WAIT_MS) throw new Error("Lượt quét chạy quá 10 phút; dừng chờ. Kiểm tra log backend.");
-    }
-    throw new Error("Đã rời trang.");
-  }
+  // Đồng bộ mức đã chấp nhận lên trang cha (cả khi quay lại trang với kết quả cũ trong store).
+  const onAcceptedRef = useRef(onAcceptedLevel);
+  useEffect(() => { onAcceptedRef.current = onAcceptedLevel; });
+  const hasEntry = Boolean(entry);
+  useEffect(() => {
+    if (hasEntry) onAcceptedRef.current?.(ticker, acceptedLevel(findings));
+  }, [ticker, hasEntry, findings]);
 
-  async function scan() {
-    setBusy(true);
-    setMessage("");
-    setElapsed(0);
-    try {
-      const payload = await runScan();
-      const existing = new Set(existingUrls.map(canonicalUrl));
-      const next = (payload.findings ?? []).map((f) => existing.has(canonicalUrl(f.url)) && f.status === "Needs review"
-        ? { ...f, status: "Already in assessment" as const, alreadyInAssessment: true }
-        : f);
-      setFindings(next);
-      setMeta(payload);
-      onAcceptedLevel?.(ticker, 0);
-      const warnings = payload.warnings?.length ? ` ${payload.warnings.join(" ")}` : "";
-      setMessage(payload.mode === "live"
-        ? `Đã quét xong. Mở nguồn để xem chi tiết và xác nhận sự kiện.${warnings}`
-        : `Hiện chưa kết nối được dịch vụ quét OSINT.${warnings}`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Không thể chạy OSINT scan.");
-    } finally {
-      setBusy(false);
-    }
+  function scan() {
+    void startOsintScan(ticker, period, lookbackMonths, existingUrls);
   }
 
   function review(index: number, status: Status, level?: number) {
-    const next = findings.map((f, i) => (i === index ? { ...f, status, acceptedLevel: status === "Verified" ? level : undefined } : f));
-    setFindings(next);
-    onAcceptedLevel?.(ticker, acceptedLevel(next));
+    patch(ticker, { findings: findings.map((f, i) => (i === index ? { ...f, status, acceptedLevel: status === "Verified" ? level : undefined } : f)) });
   }
 
   const accepted = acceptedLevel(findings);
@@ -198,14 +154,3 @@ export function OsintScanner({ ticker, fromDate, toDate, rfinBase, workbookLevel
   );
 }
 
-function canonicalUrl(value: string): string {
-  try {
-    const url = new URL(value);
-    url.hash = "";
-    url.hostname = url.hostname.replace(/^www\./, "").toLowerCase();
-    url.pathname = url.pathname.replace(/\/$/, "");
-    return url.toString();
-  } catch {
-    return value.trim().toLowerCase();
-  }
-}

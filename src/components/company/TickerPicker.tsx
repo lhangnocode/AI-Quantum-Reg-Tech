@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { SearchableSelect } from "@/components/common/SearchableSelect";
 
-/** Chọn doanh nghiệp theo nhóm ngành (154 mã – danh sách chip không còn dùng được). */
+/** Chọn doanh nghiệp theo nhóm ngành, có ô gõ tìm theo mã/tên/ngành (154 mã). */
 export function TickerPicker({ current, basePath, companies, label = "Chọn doanh nghiệp" }: {
   current: string;
   basePath: "/company" | "/report";
@@ -10,29 +11,20 @@ export function TickerPicker({ current, basePath, companies, label = "Chọn doa
   label?: string;
 }) {
   const router = useRouter();
-  const groups = new Map<string, typeof companies>();
-  for (const c of companies) {
-    const key = c.industryGroup ?? "Khác";
-    groups.set(key, [...(groups.get(key) ?? []), c]);
-  }
-  const ordered = [...groups].sort(([a], [b]) => a.localeCompare(b, "vi"));
+  const options = [...companies]
+    .sort((a, b) => (a.industryGroup ?? "Khác").localeCompare(b.industryGroup ?? "Khác", "vi") || a.ticker.localeCompare(b.ticker))
+    .map((c) => ({ value: c.ticker, label: `${c.ticker} – ${c.name}`, group: c.industryGroup ?? "Khác" }));
   return (
-    <label className="flex items-center gap-2 text-xs font-medium">
+    <div className="flex items-center gap-2 text-xs font-medium">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <select
+      <SearchableSelect
         value={current}
-        onChange={(event) => router.push(`${basePath}/${event.target.value}`)}
-        aria-label={label}
-        className="h-8 max-w-[min(420px,70vw)] rounded-md border bg-background px-2 text-xs"
-      >
-        {ordered.map(([group, items]) => (
-          <optgroup key={group} label={`${group} (${items.length})`}>
-            {[...items].sort((a, b) => a.ticker.localeCompare(b.ticker)).map((c) => (
-              <option key={c.ticker} value={c.ticker}>{c.ticker} – {c.name}</option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </label>
+        onChange={(ticker) => router.push(`${basePath}/${ticker}`)}
+        options={options}
+        label={label}
+        searchPlaceholder="Gõ mã, tên hoặc ngành…"
+        className="w-[min(420px,70vw)]"
+      />
+    </div>
   );
 }

@@ -22,7 +22,7 @@ Trang công khai `/` là landing page (`src/components/landing/`, CSS riêng tro
 
 ## Kiến trúc
 ```
-data/QuantumRegTech_Input_Data_final.xlsx ─(npm run data)─► data/generated/*.json ─┬─► src/lib/api.ts ─► UI (Next.js)
+data/du_lieu_154_ma/*.csv + data/QuantumRegTech_Input_Data_2025_Z.xlsx ─(npm run data)─► data/generated/*.json ─┬─► src/lib/api.ts ─► UI (Next.js)
                                                                         └─► backend/ (FastAPI) ─► /api/v1/*
 ```
 - **Frontend** (`src/`): Next.js. Route server `src/app/api/*` (universe, osint/scan, private/extract) là proxy cùng origin tới FastAPI.
@@ -45,7 +45,7 @@ data/QuantumRegTech_Input_Data_final.xlsx ─(npm run data)─► data/generated
 npm run dev       # localhost:3000
 npm run build
 npm run lint
-npm run data      # data/QuantumRegTech_Input_Data_final.xlsx → financial_engine.json → data/generated/*.json (tự chạy trước dev/build/test)
+npm run data      # data/du_lieu_154_ma/*.csv + workbook 2025_Z → financial_engine.json → data/generated/*.json (tự chạy trước dev/build/test)
 npm run assets    # tài nguyên OCR (pdf.js, Tesseract, mô hình vie) → public/vendor (tự chạy trước dev/build)
 npm test          # unit test (Vitest) – đối chiếu số liệu với workbook (TINH_TONG_HOP)
 npm run test:e2e  # e2e (Playwright) – lần đầu chạy: npx playwright install chromium
@@ -57,9 +57,9 @@ backend/.venv/bin/pip install -r backend/requirements-dev.txt && (cd backend && 
 ```
 
 ## Quy tắc
-1. Component **chỉ lấy dữ liệu qua `src/lib/api.ts`**, không import trực tiếp `@data/*` (`data/generated/*.json`). Dữ liệu sửa ở **`data/QuantumRegTech_Input_Data_final.xlsx`** (chỉ ô số gốc; sheet kết quả chỉ để đối chiếu) – không sửa `data/generated/*.json` (file sinh ra, không commit).
+1. Component **chỉ lấy dữ liệu qua `src/lib/api.ts`**, không import trực tiếp `@data/*` (`data/generated/*.json`). Dữ liệu sửa ở **`data/du_lieu_154_ma/*.csv`** (số liệu gốc 154 mã) và **`data/QuantumRegTech_Input_Data_2025_Z.xlsx`** (Params, OSINT_Events) – không sửa `data/generated/*.json` (file sinh ra, không commit).
 2. Types trong `src/lib/types.ts` phải khớp schema ở `docs/DATA.md` §5. Đổi schema → cập nhật cả types, `scripts/build-data.mjs`, `docs/DATA.md` và hợp đồng phía backend (`backend/app/domain/contracts.py`) nếu endpoint liên quan.
-3. **Không tự bịa số liệu tài chính.** Chỉ dùng số trong workbook `data/QuantumRegTech_Input_Data_final.xlsx`; ô `TODO` để nguyên và hiển thị "—". Số nghi sai → báo nhóm tài chính sửa trong workbook, không tự sửa. Mã mới thiếu dữ liệu → `pending_data`, không sinh chỉ số.
+3. **Không tự bịa số liệu tài chính.** Chỉ dùng số trong `data/du_lieu_154_ma/` và workbook `data/QuantumRegTech_Input_Data_2025_Z.xlsx`; ô `TODO` để nguyên và hiển thị "—". Số nghi sai → báo nhóm tài chính sửa trong workbook, không tự sửa. Mã mới thiếu dữ liệu → `pending_data`, không sinh chỉ số.
 4. **LLM không tính** tỷ số, điểm, tỷ trọng, mức phạt hay ràng buộc – chỉ trích xuất/phân loại/giải thích có trích dẫn. Số tài chính do code tất định tính.
 5. Đầu ra AI (OSINT, trích xuất PDF) là **đề xuất**: phải có quote khớp nguồn (và trang với PDF) mới được dùng; vẫn cần người duyệt. Không gọi bài báo là "vi phạm đã xác nhận". Provider lỗi → giữ baseline/fallback và báo đúng nguyên nhân, không giả kết quả AI.
 6. Dữ liệu workbook dùng thay cho kết quả live phải gắn nhãn `DEMO DATA`; phân biệt rõ dữ liệu demo/live, công khai/riêng tư, ước lượng/công bố.

@@ -17,6 +17,9 @@ SCAN_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 MAX_RUNNING_SCANS = 3  # each scan can spend Firecrawl credits; bound concurrent spend
 
 
+MAX_SCAN_DAYS = 366
+
+
 @router.post("/api/v1/osint/scans", status_code=202)
 async def create_osint_scan(body: OsintScanRequest) -> dict:
     """Start a scan in the background; poll GET /api/v1/osint/scans/{scan_id} for the result."""
@@ -33,9 +36,12 @@ async def create_osint_scan(body: OsintScanRequest) -> dict:
     elif body.year:
         from_date, to_date = date(body.year, 1, 1), min(date(body.year, 12, 31), today)
     else:
-        to_date, from_date = today, today - timedelta(days=365 * 3)
+        to_date, from_date = today, today - timedelta(days=365)
     if from_date > to_date or to_date > today:
         raise HTTPException(status_code=422, detail="Khoảng ngày OSINT không hợp lệ.")
+    # Chỉ cho quét tối đa 12 tháng (giao diện có 6 hoặc 12 tháng); 12 tháng lịch có thể tới 366 ngày.
+    if (to_date - from_date).days > MAX_SCAN_DAYS:
+        raise HTTPException(status_code=422, detail="Chỉ quét OSINT tối đa 12 tháng (chọn 6 hoặc 12 tháng).")
     tickers = list(dict.fromkeys(ticker.strip().upper() for ticker in body.tickers))
     if any(not TICKER_RE.fullmatch(ticker) for ticker in tickers):
         raise HTTPException(status_code=422, detail="Ticker may contain A-Z, 0-9, dot, or hyphen")
