@@ -15,45 +15,45 @@ Năm ESG 2025: 6 mã dưới 8 chỉ số → không xếp hạng: CII, DBC, HNM
 2026: 148 mã đủ dữ liệu; cảnh báo 6
 
 === không giới hạn ngành ===
-2023: 136 mã | học 2022–2022 → γ=0.8, δ=0.3 | ngoài mẫu +34.5% | cố định +14.9% | không ESG +15.6% | đều +29.2% | VNI +15.3%
+2023: 136 mã | học 2022–2022 → γ=0.8, δ=0.3 | mô hình +34.5% | cố định +14.9% | không ESG +15.6% | đều +29.2% | VNI +15.3%
       VNM 40%, FPT 28%, KDH 9%, DCM 8%, DRI 7%, PNJ 7%
       ngành: Thực phẩm & Đồ uống 40%, Công nghệ & Viễn thông 28%, Hóa chất & Nhựa 15%, Bất động sản 10%, Bán lẻ & Tiêu dùng 7%
-2024: 138 mã | học 2022–2023 → γ=1.0, δ=0.5 | ngoài mẫu +6.2% | cố định -1.0% | không ESG +6.1% | đều +6.2% | VNI +1.4%
+2024: 138 mã | học 2022–2023 → γ=1.0, δ=0.5 | mô hình +6.2% | cố định -1.0% | không ESG +6.1% | đều +6.2% | VNI +1.4%
       VNM 40%, MCH 17%, TLG 16%, DCM 15%, DRI 5%, VRE 4%, PVD 3%
       ngành: Thực phẩm & Đồ uống 57%, Hóa chất & Nhựa 20%, Bán lẻ & Tiêu dùng 16%, Bất động sản 4%, Điện, nước & Dầu khí 3%
-2025: 142 mã | học 2022–2024 → γ=1.0, δ=0.2 | ngoài mẫu +23.9% | cố định +21.2% | không ESG +37.7% | đều +24.9% | VNI +51.2%
+2025: 142 mã | học 2022–2024 → γ=1.0, δ=0.2 | mô hình +23.9% | cố định +21.2% | không ESG +37.7% | đều +24.9% | VNI +51.2%
       VNM 40%, PVT 40%, BMP 16%, DRI 4%
       ngành: Thực phẩm & Đồ uống 40%, Vận tải & Logistics 40%, Xây dựng & Vật liệu 16%, Hóa chất & Nhựa 4%
-2026: 148 mã | học 2022–2025 → γ=1.0, δ=0.2 | ngoài mẫu -7.7% | cố định -13.6% | không ESG -21.2% | đều -18.6% | VNI -9.8%
+2026: 148 mã | học 2022–2025 → γ=1.0, δ=0.2 | mô hình -7.7% | cố định -13.6% | không ESG -21.2% | đều -18.6% | VNI -9.8%
       VNM 40%, GMD 28%, VHM 24%, VGI 8%
       ngành: Thực phẩm & Đồ uống 40%, Vận tải & Logistics 28%, Bất động sản 24%, Công nghệ & Viễn thông 8%
-ngoai_mau        lũy kế 5/2023–4/2026: +77.0% | đến nay: +63.3%
+mo_hinh          lũy kế 5/2023–4/2026: +77.0% | đến nay: +63.3%
 co_dinh_030_025  lũy kế 5/2023–4/2026: +38.0% | đến nay: +19.2%
 khong_esg        lũy kế 5/2023–4/2026: +68.9% | đến nay: +33.1%
 deu_nhau         lũy kế 5/2023–4/2026: +71.5% | đến nay: +39.6%
 vnindex          lũy kế 5/2023–4/2026: +76.7% | đến nay: +59.4%
-ngoai_mau        Sharpe tháng 0.63
+mo_hinh          Sharpe tháng 0.63
 co_dinh_030_025  Sharpe tháng 0.17
 khong_esg        Sharpe tháng 0.31
 
 === mỗi ngành tối đa 30% ===
-2023: 136 mã | học 2022–2022 → γ=1.0, δ=0.3 | ngoài mẫu +38.5% | cố định +20.7% | không ESG +14.3% | đều +29.2% | VNI +15.3%
+2023: 136 mã | học 2022–2022 → γ=1.0, δ=0.3 | mô hình +38.5% | cố định +20.7% | không ESG +14.3% | đều +29.2% | VNI +15.3%
       VNM 30%, FPT 30%, PNJ 15%, DCM 12%, DRI 6%, KDH 5%, BCM 1%
       ngành: Thực phẩm & Đồ uống 30%, Công nghệ & Viễn thông 30%, Hóa chất & Nhựa 18%, Bán lẻ & Tiêu dùng 15%, Bất động sản 7%
-2024: 138 mã | học 2022–2023 → γ=1.0, δ=1.0 | ngoài mẫu +1.8% | cố định -0.8% | không ESG +7.6% | đều +6.2% | VNI +1.4%
+2024: 138 mã | học 2022–2023 → γ=1.0, δ=1.0 | mô hình +1.8% | cố định -0.8% | không ESG +7.6% | đều +6.2% | VNI +1.4%
       VNM 30%, TLG 26%, DCM 14%, VRE 12%, PVD 6%, DRI 6%, IMP 3%, FPT 2%
       ngành: Thực phẩm & Đồ uống 30%, Bán lẻ & Tiêu dùng 26%, Hóa chất & Nhựa 20%, Bất động sản 12%, Điện, nước & Dầu khí 6%, Dược phẩm & Y tế 3%, Công nghệ & Viễn thông 2%
-2025: 142 mã | học 2022–2024 → γ=1.0, δ=1.0 | ngoài mẫu +19.0% | cố định +21.1% | không ESG +39.6% | đều +24.9% | VNI +51.2%
+2025: 142 mã | học 2022–2024 → γ=1.0, δ=1.0 | mô hình +19.0% | cố định +21.1% | không ESG +39.6% | đều +24.9% | VNI +51.2%
       PVT 30%, VNM 30%, BMP 22%, FPT 8%, DRI 6%, TLG 4%
       ngành: Thực phẩm & Đồ uống 30%, Vận tải & Logistics 30%, Xây dựng & Vật liệu 22%, Công nghệ & Viễn thông 8%, Hóa chất & Nhựa 6%, Bán lẻ & Tiêu dùng 4%
-2026: 148 mã | học 2022–2025 → γ=1.0, δ=0.0 | ngoài mẫu -5.7% | cố định -12.6% | không ESG -21.2% | đều -18.6% | VNI -9.8%
+2026: 148 mã | học 2022–2025 → γ=1.0, δ=0.0 | mô hình -5.7% | cố định -12.6% | không ESG -21.2% | đều -18.6% | VNI -9.8%
       GMD 30%, SBT 27%, VHM 24%, VGI 14%, VNM 3%, MSR 1%
       ngành: Thực phẩm & Đồ uống 30%, Vận tải & Logistics 30%, Bất động sản 24%, Công nghệ & Viễn thông 14%, Xây dựng & Vật liệu 1%
-ngoai_mau        lũy kế 5/2023–4/2026: +67.7% | đến nay: +58.1%
+mo_hinh          lũy kế 5/2023–4/2026: +67.7% | đến nay: +58.1%
 co_dinh_030_025  lũy kế 5/2023–4/2026: +45.1% | đến nay: +26.8%
 khong_esg        lũy kế 5/2023–4/2026: +71.6% | đến nay: +35.2%
 deu_nhau         lũy kế 5/2023–4/2026: +71.5% | đến nay: +39.6%
 vnindex          lũy kế 5/2023–4/2026: +76.7% | đến nay: +59.4%
-ngoai_mau        Sharpe tháng 0.62
+mo_hinh          Sharpe tháng 0.62
 co_dinh_030_025  Sharpe tháng 0.27
 khong_esg        Sharpe tháng 0.33
