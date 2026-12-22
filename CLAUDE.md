@@ -10,7 +10,7 @@ Nền tảng RegTech (AI + Quantum) đánh giá tín nhiệm ESG và tối ưu d
 | Phần | Đã chạy thật | Chưa có / vẫn mô phỏng |
 |---|---|---|
 | Tài chính | CAPM, Altman X1–X5/Z, R_fin, P_OSINT, ESG percentile tính lại từ ô số gốc và đối chiếu với workbook (`scripts/build-financial-engine-data.mjs`) | Dữ liệu lịch sử theo năm, không phải feed live; các màn hình hồ sơ dùng năm mới nhất (2024) |
-| OSINT (Cổng 1) | LangGraph `discover → graph_enrichment → extract → classify → validate`; chỉ dùng Firecrawl Agent API, prompt một câu theo năm dữ liệu t (sự kiện năm t → dự báo t+1). Sự kiện đã duyệt trong workbook (`OSINT_Events`, `Include = 1`) dùng thẳng; sự kiện mới người dùng chấp nhận + chọn mức ở `/portfolio` → R_fin,total và tỷ trọng đổi trong phiên. Đọc lại nguồn (`OSINT_VERIFY_SOURCES`) và Jina tắt mặc định. Chạy dạng job (POST trả `scan_id`, client poll) | Chấp nhận chỉ trong phiên; không lưu audit; job lưu trong RAM (1 worker) |
+| OSINT (Cổng 1) | LangGraph `discover → graph_enrichment → extract → classify → validate`; chỉ dùng Firecrawl Agent API, prompt một câu theo năm dữ liệu t (sự kiện năm t → dự báo t+1). Sự kiện đã duyệt trong workbook (`OSINT_Events`, `Include = 1`) dùng thẳng; sự kiện mới người dùng chấp nhận + chọn mức (`/portfolio`, `/company/[ticker]`) → lưu Neon `osint_reviews` (`/api/osint/reviews`), R_fin,total và tỷ trọng đổi theo năm của sự kiện; `npm run osint:export` chép vào workbook. Đọc lại nguồn (`OSINT_VERIFY_SOURCES`) và Jina tắt mặc định. Chạy dạng job (POST trả `scan_id`, client poll) | Chưa có lịch sử thay đổi đầy đủ (Hoàn tác xoá dòng); cần chạy `osint:export` để vào workbook; job lưu trong RAM (1 worker) |
 | Cổng 2 (PDF) | PDF + OCR + parser quy tắc trong trình duyệt (`src/lib/ocr/`); LLM trích xuất **opt-in** (`backend/app/agents/document_graph.py`) | Không RAG, không lưu field đã duyệt |
 | Danh mục / Lượng tử | `/portfolio`: chọn năm dữ liệu t và các mã, phân bổ theo mức ưu tiên, tối ưu Markowitz + ESG (SLSQP) hoặc chế độ QUBO chọn K mã tỷ trọng đều (vét cạn / SA / QAOA mô phỏng CPU) | QUBO/QAOA là mô phỏng / Vòng 2, chưa chạy phần cứng lượng tử; chưa mã hoá tỷ trọng liên tục bằng QUBO; xem `docs/QUBO.md` |
 | Trợ lý AI | Chat Gemini/Groq có RAG trên file JSON/CSV của hệ thống (`backend/app/services/rag_index.py`, BM25 + tăng trọng số mã/năm); trả lời phải trích id nguồn, backend cảnh báo số không có trong nguồn | Không đọc PDF người dùng/web; chưa có bộ câu hỏi đánh giá; không dùng embedding |
@@ -46,6 +46,7 @@ npm run dev       # localhost:3000
 npm run build
 npm run lint
 npm run data      # data/du_lieu_154_ma/*.csv + workbook 2025_Z → financial_engine.json → data/generated/*.json (tự chạy trước dev/build/test)
+npm run osint:export   # sự kiện OSINT đã duyệt trên web (Neon osint_reviews) → sheet OSINT_Events của workbook (thêm -- --dry-run để xem trước)
 npm run assets    # tài nguyên OCR (pdf.js, Tesseract, mô hình vie) → public/vendor (tự chạy trước dev/build)
 npm test          # unit test (Vitest) – đối chiếu số liệu với workbook (TINH_TONG_HOP)
 npm run test:e2e  # e2e (Playwright) – lần đầu chạy: npx playwright install chromium
