@@ -11,7 +11,8 @@ Quy tắc TẠM (nhóm chưa chốt):
     Z gốc cho sản xuất. Rf, MRP giữ như cũ.
   - Mỗi mã tối đa 40% (như 31 mã). Chạy 2 phương án: không giới hạn ngành, và mỗi nhóm ngành tối đa 30%.
 Ghi kết quả vào scripts/du_lieu_154_ma/ket_qua/.
-Chạy: python backtest_154.py
+Chạy: python backtest_154.py            (không có OSINT, ghi ket_qua/)
+      python backtest_154.py --osint    (R_fin + P_OSINT của năm dữ liệu t, ghi ket_qua/co_osint/)
 """
 from __future__ import annotations
 
@@ -200,13 +201,31 @@ def ap_z2(c):
     return so
 
 
+def ap_osint(c, nam_du_lieu):
+    """R_fin,total = R_fin + P_OSINT (mức cao nhất trong năm dữ liệu t). Mã không có dòng = 0 (chưa phát hiện/chưa rà soát)."""
+    p = {r["Ticker"]: float(r["P_OSINT"]) for r in _csv.DictReader(
+        open(HERE.parents[1] / "data/du_lieu_154_ma/OSINT_ma_nam.csv", encoding="utf-8-sig")) if int(r["Year"]) == nam_du_lieu}
+    co = 0
+    for i, m in enumerate(c["ma"]):
+        if m in p:
+            c["r"][i] += p[m]; co += 1
+    return co
+
+
 def main():
+    global OUT
+    osint = "--osint" in sys.argv
+    if osint:
+        OUT = OUT / "co_osint"
     OUT.mkdir(exist_ok=True)
     ctx = {n: bt.mot_ky(n, chi_chuan_bi=True) for n in NAM}
     for y, ds in sorted(DUOI_NGUONG.items()):
         print(f"Năm ESG {y}: {len(ds)} mã dưới {NGUONG_ESG} chỉ số → không xếp hạng: {', '.join(ds)}")
     for n in NAM:
         print(f"{n}: Z″ cho {ap_z2(ctx[n])} mã không sản xuất")
+    if osint:
+        for n in NAM:
+            print(f"{n}: cộng P_OSINT năm {n - 1} cho {ap_osint(ctx[n], n - 1)} mã")
     for n in NAM:
         print(f"{n}: {len(ctx[n]['ma'])} mã đủ dữ liệu; cảnh báo {len(ctx[n]['canh_bao'])}")
     tat_ca = []
