@@ -132,9 +132,6 @@ for (const event of events) {
     : event.Summary ?? null, includedSubsidiary: event.Is_Subsidiary === 1 });
   eventsByForecastKey.set(key, list);
 }
-// Tickers whose sanctions history the team reviewed (the original 9). Others have no reviewed scan yet: P_OSINT = 0
-// is "chưa rà soát", not "không có vi phạm".
-const OSINT_REVIEWED = new Set(["VNM", "MCH", "MCM", "SBT", "QNS", "KDC", "PAN", "IDP", "SAB"]);
 
 const esgMeta = [];
 {
@@ -152,6 +149,37 @@ const esgMeta = [];
 // ---------- CSV inputs ----------
 const companies = readCsv(`${DATA_DIR_RELATIVE}/cong_ty.csv`);
 const companyByTicker = new Map(companies.map((c) => [c.Ticker, c]));
+
+// ---------- OSINT 154 mã (nhóm đã duyệt) ----------
+// OSINT_154_ma_nguon.csv: one row per sanction/press event (date, authority, level, link) for the 145 extended tickers.
+// The 9 original tickers keep their events from the workbook (OSINT_Events). OSINT_154_ma.csv is the per ticker-year
+// summary (highest level): it must equal the highest event level from the two sources, or the build fails.
+// Convention as the backtest: events of year t raise P_OSINT of data year t (forecast t+1).
+for (const r of readCsv(`${DATA_DIR_RELATIVE}/OSINT_154_ma_nguon.csv`)) {
+  const ticker = r.Ticker.trim().toUpperCase();
+  if (!companyByTicker.has(ticker)) throw new Error(`OSINT_154_ma_nguon.csv line ${r.__line}: unknown ticker ${ticker}.`);
+  const decisionYear = num(r.Year, `OSINT_154_ma_nguon.csv line ${r.__line} Year`);
+  const forecastYear = decisionYear + 1;
+  const key = `${forecastYear}:${ticker}`;
+  const list = eventsByForecastKey.get(key) ?? [];
+  list.push({ ticker, entity: companyByTicker.get(ticker).Ten.trim().replace(/\s+/g, " "), decisionYear, forecastYear,
+    level: num(r.Muc_de_xuat, `OSINT_154_ma_nguon.csv line ${r.__line} Muc_de_xuat`),
+    authority: r.Co_quan || null, violationType: r.Loai || null, dateNote: r.Ngay || null, sourceUrl: r.Link || null,
+    summary: [r.Loai, r.Co_quan].filter(Boolean).join(" – ") || null, includedSubsidiary: false,
+    source: `OSINT_154_ma_nguon.csv dòng ${r.__line}` });
+  eventsByForecastKey.set(key, list);
+}
+{
+  const summary = new Map(readCsv(`${DATA_DIR_RELATIVE}/OSINT_154_ma.csv`).map((r) => [`${num(r.Year, "OSINT_154_ma Year") + 1}:${r.Ticker.trim().toUpperCase()}`, num(r.Muc, "OSINT_154_ma Muc")]));
+  const fromEvents = new Map([...eventsByForecastKey].map(([key, list]) => [key, list.reduce((max, e) => Math.max(max, e.level), 0)]));
+  for (const key of new Set([...summary.keys(), ...fromEvents.keys()])) {
+    if (summary.get(key) !== fromEvents.get(key)) {
+      throw new Error(`OSINT ${key}: OSINT_154_ma.csv level ${summary.get(key)} ≠ highest event level ${fromEvents.get(key)}.`);
+    }
+  }
+}
+// The team reviewed the sanctions history of all 154 tickers: no event means none was found for that year.
+const OSINT_REVIEWED = new Set(companies.map((c) => c.Ticker));
 const inputRows = readCsv(`${DATA_DIR_RELATIVE}/GOC_ZSCORE.csv`);
 const returnsByKey = new Map(readCsv(`${DATA_DIR_RELATIVE}/GOC_RREAL.csv`).map((r) => [`${r.Data_Year}:${r.Ticker}`, r]));
 const referenceByKey = new Map(readCsv(`${DATA_DIR_RELATIVE}/kiem_tra.csv`).map((r) => [`${r.Data_Year}:${r.Ticker}`, r]));
@@ -335,7 +363,7 @@ const payload = {
   dataQuality: [
     "Financial statements, prices, shares and beta come from the VNDirect market-data API (unofficial); quarterly and annual availability dates follow VNDirect entry dates and the 90-day audit deadline.",
     "ESG values were extracted by an LLM from annual/sustainability reports with page and quote; only cells passing the automatic quote/number check are scored. Human review of a 100-cell random sample is in progress.",
-    "OSINT sanctions history has been reviewed only for the original 9 tickers; P_OSINT = 0 for the other 145 means 'not yet reviewed', not 'no violations'.",
+    "OSINT: sanctions history of all 154 tickers reviewed by the team for 2021–2025 (OSINT_154_ma.csv, events with links in OSINT_154_ma_nguon.csv; the 9 original tickers from the workbook). 2026 events are not compiled yet, so P_OSINT of data year 2026 is 0.",
     "ESG percentiles are ranked within each industry group with the common 40/35/25 pillar weights; industry-specific weights and a minimum indicator count are not decided yet.",
     "Altman Z″ (non-manufacturing ICB industries) is a provisional team rule; book equity is derived as total assets − total liabilities.",
     "The 2025 Rf is a 10-year government bond auction yield proxy (4.00%), not the secondary-market 31/12 yield.",

@@ -27,11 +27,11 @@ describe("dữ liệu màn hình sinh từ bộ dữ liệu 154 mã", () => {
     const method = await getMethodology();
     expect([method.dataYear, method.forecastYear]).toEqual([2026, 2027]);
     const companies = await getCompanies();
-    // SBT chưa có báo cáo năm 2025 nên bị loại khỏi kỳ này (ghi trong excludedRecords).
-    expect(companies.map((c) => c.ticker)).not.toContain("SBT");
-    expect(engine.excludedRecords.some((r) => r.dataYear === 2026 && r.ticker === "SBT")).toBe(true);
-    expect(companies).toHaveLength(153);
-    expect(companies.filter((c) => c.dataset === "31 mã F&B")).toHaveLength(30);
+    // Từ 22/12/2026 SBT đã có báo cáo năm 2025: kỳ này đủ 154 mã (mã thiếu báo cáo ESG ghi trong excludedRecords).
+    expect(companies.map((c) => c.ticker)).toContain("SBT");
+    expect(engine.excludedRecords.some((r) => r.dataYear === 2026)).toBe(false);
+    expect(companies).toHaveLength(154);
+    expect(companies.filter((c) => c.dataset === "31 mã F&B")).toHaveLength(31);
     for (const c of companies) expect([c.dataYear, c.forecastYear], c.ticker).toEqual([2026, 2027]);
   });
 
@@ -60,7 +60,7 @@ describe("dữ liệu màn hình sinh từ bộ dữ liệu 154 mã", () => {
     expect((await getZScore("VNM")).model).toBe("Z");
     expect((await getZScore("VHM")).model).toBe("Z″");
     expect(z2).toBeGreaterThan(60);
-  }, 60_000); // 153 lần đọc hồ sơ, chậm hơn mức 5 giây mặc định
+  }, 60_000); // 154 lần đọc hồ sơ, chậm hơn mức 5 giây mặc định
 
   it("Ri = Rf + β × MRP của kỳ", async () => {
     const method = await getMethodology();

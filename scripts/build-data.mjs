@@ -19,7 +19,8 @@ const forecastYear = records[0].forecastYear;
 // Sàn và ngành: lấy từ cong_ty.csv (dữ liệu nhận diện của VNDirect), không phải số liệu tài chính.
 const EXCHANGE_LABEL = { HOSE: "HOSE", HNX: "HNX", UPCOM: "UPCoM" };
 const ZONE = { SAFE: "safe", GREY: "grey", DISTRESS: "distress" };
-const OSINT_TYPE = [[/thuế/i, "tax"], [/môi trường/i, "environment"], [/chứng khoán|công bố thông tin/i, "securities"], [/báo chí/i, "media"]];
+// Loại sự kiện: đọc từ loại vi phạm và cơ quan (vd. "Quyết định xử phạt – Cục Thuế TP.HCM" → thuế).
+const OSINT_TYPE = [[/thuế/i, "tax"], [/môi trường|tài nguyên/i, "environment"], [/chứng khoán|ubck|công bố thông tin/i, "securities"], [/báo chí/i, "media"]];
 const vi = (n) => String(n).replace(".", ",");
 const viDate = (iso) => iso.split("-").reverse().join("/");
 // "năm 2024-12-31" → "BCTC năm 2024"; "4 quý đến 2026-09-30" → "4 quý đến 30/09/2026".
@@ -74,7 +75,7 @@ const osint = engine.osintEvents.map((e, i) => ({
   dateNote: e.dateNote ?? null,
   decisionYear: e.decisionYear,
   forecastYear: e.forecastYear,
-  type: OSINT_TYPE.find(([re]) => re.test(e.violationType ?? ""))?.[1] ?? "other",
+  type: OSINT_TYPE.find(([re]) => re.test(`${e.violationType ?? ""} ${e.authority ?? ""} ${e.summary ?? ""}`))?.[1] ?? "other",
   severity: e.level,
   penalty: engine.penaltyTable[e.level],
   title: e.summary ?? e.entity,
