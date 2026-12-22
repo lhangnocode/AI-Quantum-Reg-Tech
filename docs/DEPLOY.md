@@ -16,7 +16,7 @@ Không upload file `.env*`, không đưa key vào image hay biến `NEXT_PUBLIC_
 
 **Backend trước, frontend sau.** Các trang Next.js được prerender lúc `next build`. Khi `NEXT_PUBLIC_USE_MOCK=false`, build gọi `NEXT_PUBLIC_API_URL` để lấy dữ liệu; backend không truy cập được thì build fail (`TypeError: fetch failed … Failed to collect page data for /report/[ticker]`). Hệ quả thêm: số liệu trên các trang là bản chụp lúc build – đổi dữ liệu backend thì redeploy frontend.
 
-1. Neon: tạo database, chạy migration auth + migration market data (`database/migrations/002_market_data.sql`), seed user demo (mục 3a).
+1. Neon: tạo database, chạy migration auth + migration market data (`database/migrations/002_market_data.sql`), migration OSINT đã duyệt (`database/migrations/003_osint_reviews.sql` – API cũng tự tạo bảng nếu thiếu), seed user demo (mục 3a).
 2. Build và deploy backend, cấu hình biến ở mục 2, kiểm tra `GET /health`.
 3. Đặt biến frontend ở mục 3 trên Vercel, deploy.
 4. Cập nhật `CORS_ORIGINS` của backend bằng domain Vercel thật, restart backend.
@@ -59,7 +59,7 @@ Container lắng nghe `$PORT` (mặc định 8000); đa số host tự cấp bi�
 Frontend dùng Neon cho Auth.js (bảng `users`, `accounts`, `sessions`, `verification_token`) qua `DATABASE_URL`. Backend dùng chung `DATABASE_URL` đó cho schema `market_data` (không đụng bảng auth); muốn DB/role riêng thì đặt thêm `MARKET_DATABASE_URL` để override.
 
 1. Tạo project Neon, lấy connection string **pooled** (`…-pooler…`, có `sslmode=require`).
-2. Chạy [`database/migrations/001_auth.sql`](../database/migrations/001_auth.sql) trong Neon SQL Editor (hoặc `psql "$DATABASE_URL" -f database/migrations/001_auth.sql`) và [`database/migrations/002_market_data.sql`](../database/migrations/002_market_data.sql) (hoặc `psql "$DATABASE_URL" -f database/migrations/002_market_data.sql`). Script idempotent.
+2. Chạy [`database/migrations/001_auth.sql`](../database/migrations/001_auth.sql) trong Neon SQL Editor (hoặc `psql "$DATABASE_URL" -f database/migrations/001_auth.sql`) và [`database/migrations/002_market_data.sql`](../database/migrations/002_market_data.sql) (hoặc `psql "$DATABASE_URL" -f database/migrations/002_market_data.sql`) và [`database/migrations/003_osint_reviews.sql`](../database/migrations/003_osint_reviews.sql) (sự kiện OSINT người dùng duyệt trên web; `npm run osint:export` chép sang workbook). Script idempotent.
 3. Seed tài khoản demo: đặt `DATABASE_URL`, `DEMO_AUTH_EMAIL`, `DEMO_AUTH_PASSWORD` trong `.env.local` rồi `npm run db:seed-demo`.
 4. Đặt `DATABASE_URL` trên Vercel (mục 3), trên Render (backend) và trên máy local khi chạy `npm run sync:data` (cùng một URL Neon). Đăng nhập Google: thêm `https://<domain>/api/auth/callback/google` vào Authorized redirect URI.
 

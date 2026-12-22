@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calculator, Leaf, ShieldCheck, TrendingUp } from "lucide-react";
 import { OsintScanner } from "@/components/company/OsintScanner";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +12,7 @@ import { usePortfolioStore } from "@/store/portfolio";
 import { useIncrementalList } from "@/lib/use-list-window";
 import { SearchableSelect } from "@/components/common/SearchableSelect";
 import { useOsintScans } from "@/store/osint-scans";
+import { savedLevelsByYear, useOsintReviews } from "@/store/osint-reviews";
 import { PortfolioGrowth } from "@/components/charts/lazy";
 import { PortfolioOptimizer } from "./PortfolioOptimizer";
 
@@ -40,11 +41,16 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
   // Mức OSINT người dùng chấp nhận trong phiên, theo `${năm}:${mã}`.
   const [acceptedLevels, setAcceptedLevels] = useState<Record<string, number>>({});
   // Chọn lại mã vừa quét khi quay về trang (lượt quét chạy nền trong store osint-scans).
+  // Mức OSINT đã chấp nhận = max(chỉ trong phiên, đã lưu DB cho đúng năm dữ liệu của sự kiện).
+  const savedReviews = useOsintReviews((s) => s.reviews);
+  const savedLevels = useMemo(() => savedLevelsByYear(savedReviews), [savedReviews]);
+  useEffect(() => { void useOsintReviews.getState().load(); }, []);
+  const levelFor = useCallback((year: number, ticker: string) => Math.max(acceptedLevels[`${year}:${ticker}`] ?? 0, savedLevels[`${year}:${ticker}`] ?? 0), [acceptedLevels, savedLevels]);
   const [osintTicker, setOsintTicker] = useState(() => useOsintScans.getState().lastTicker);
   const sortedRecords = useMemo(() => records
     .filter((r) => r.dataYear === dataYear)
-    .map((r) => withAcceptedOsint(r, acceptedLevels[`${dataYear}:${r.ticker}`] ?? 0, penaltyTable))
-    .sort((a, b) => a.ticker.localeCompare(b.ticker)), [records, dataYear, acceptedLevels, penaltyTable]);
+    .map((r) => withAcceptedOsint(r, levelFor(dataYear, r.ticker), penaltyTable))
+    .sort((a, b) => a.ticker.localeCompare(b.ticker)), [records, dataYear, levelFor, penaltyTable]);
   const selectedTickers = usePortfolioStore((state) => state.selectedTickers);
   const setSelectedTickers = usePortfolioStore((state) => state.setSelectedTickers);
   const selectionInitialized = useRef(false);
@@ -184,7 +190,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
       <PortfolioOptimizer
         dataYear={dataYear}
         tickers={selectedRecords.map((record) => record.ticker)}
-        acceptedOsintLevels={Object.fromEntries(selectedRecords.map((record) => [record.ticker, acceptedLevels[`${dataYear}:${record.ticker}`] ?? 0]))}
+        acceptedOsintLevels={Object.fromEntries(selectedRecords.map((record) => [record.ticker, levelFor(dataYear, record.ticker)]))}
         onApply={(nextWeights, optimizerMethod, quboMode) => {
           setAppliedOptimizer({ dataYear, tickers: selectedRecords.map((record) => record.ticker), weights: nextWeights, method: optimizerMethod, quboMode });
         }}
@@ -213,7 +219,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
               <span className="text-muted-foreground">Mã cần quét OSINT</span>
               <SearchableSelect value={osintTicker} onChange={setOsintTicker} label="Mã cần quét OSINT" placeholder="Chọn mã…" className="w-72" searchPlaceholder="Gõ mã hoặc tên…"
                 options={selectedRecords.map((record) => {
-                  const accepted = acceptedLevels[`${dataYear}:${record.ticker}`] ?? 0;
+                  const accepted = levelFor(dataYear, record.ticker);
                   return { value: record.ticker, label: `${record.ticker} · mức ${record.calculated.osint.penaltyLevel}${accepted > 0 ? " (đã chấp nhận)" : ""}`, hint: companies[record.ticker]?.name };
                 })} />
             </div>
@@ -223,6 +229,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
               return <OsintScanner
                 key={`${osintPeriod.fromDate}:${osintPeriod.toDate}:${record.ticker}`}
                 ticker={record.ticker}
+                dataYear={dataYear}
                 fromDate={osintPeriod.fromDate}
                 toDate={osintPeriod.toDate}
                 rfinBase={record.calculated.altman.rFinBase}

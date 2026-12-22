@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { canonicalUrl } from "@/lib/osint-url";
 
 /**
  * Lượt quét OSINT chạy nền: job do backend giữ (POST trả scan_id), trình duyệt hỏi trạng thái bằng vòng poll
@@ -136,16 +137,4 @@ function finish(ticker: string, payload: OsintScanPayload) {
       ? `Đã quét xong. Mở nguồn để xem chi tiết và xác nhận sự kiện.${warnings}`
       : `Hiện chưa kết nối được dịch vụ quét OSINT.${warnings}`,
   });
-}
-
-export function canonicalUrl(value: string): string {
-  try {
-    const url = new URL(value);
-    url.hash = "";
-    url.hostname = url.hostname.replace(/^www\./, "").toLowerCase();
-    url.pathname = url.pathname.replace(/\/$/, "");
-    return url.toString();
-  } catch {
-    return value.trim().toLowerCase();
-  }
 }

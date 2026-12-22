@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:seed-demo": "node --env-file=.env.local scripts/seed-demo-user.mjs",
+    "osint:export": "node --env-file=.env.local scripts/export-osint-reviews.mjs",
     "sync:data": "cd backend && .venv/bin/python -m app.sync_cli",
     "sync:data:import": "cd backend && .venv/bin/python -m app.sync_cli --import-files"
   },
