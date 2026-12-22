@@ -44,7 +44,7 @@ export function EsgCard({ items }: { items: CompanyOverview[] }) {
         })}
       </ul>
       <p className="mt-3 border-t pt-3 text-[10px] text-muted-foreground">
-        Trọng số chung 0,40E / 0,35S / 0,25G cho mọi ngành (trọng số riêng theo ngành chưa chốt). Bấm vào mã để xem 32 chỉ tiêu.
+        Trọng số E/S/G theo từng ngành (S&P Global CSA 2026). Bấm vào mã để xem 32 chỉ tiêu.
       </p>
     </DashboardCard>
   );

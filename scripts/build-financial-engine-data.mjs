@@ -186,6 +186,40 @@ for (const input of inputRows) {
   candidates.push(input);
 }
 
+// [E, S, G] theo %, S&P Global CSA 2026, giống TRONG_SO_NGANH trong backtest_154.py
+const ESG_WEIGHTS = {
+  "Sản xuất thực phẩm": [37, 31, 32],
+  "Đồ uống": [36, 34, 30],
+  "Bán lẻ": [30, 34, 36],
+  "Hàng gia dụng": [30, 34, 36],
+  "Ôtô & phụ tùng ôtô": [39, 28, 33],
+  "Dịch vụ Đầu tư Bất Động Sản": [37, 34, 29],
+  "Phần mềm & Dịch vụ máy tính": [27, 36, 37],
+  "Viễn thông cố định": [25, 39, 36],
+  "Dược phẩm & công nghệ sinh học": [18, 43, 39],
+  "Dụng cụ & dịch vụ y tế": [15, 43, 42],
+  "Hàng hóa cá nhân": [37, 33, 30],
+  "Công nghiệp tổng hợp": [35, 31, 34],
+  "Hóa chất": [38, 33, 29],
+  "Du lịch & Giải trí": [33, 37, 30],
+  "Dụng cụ điện & Điện tử": [35, 30, 35],
+  "Giao thông công nghiệp": [29, 42, 29],
+  "Khai thác mỏ": [37, 32, 31],
+  "Kim loại công nghiệp": [37, 33, 30],
+  "Xây dựng & Vật liệu": [33, 33, 34],
+  "Dụng cụ, dịch vụ & Phân phối Dầu": [35, 31, 34],
+  "Ga, nước & dịch vụ công cộng gia dụng": [42.5, 33, 24.5],
+  "Sản xuất dầu khí": [40, 24, 36],
+  "Điện lực": [45, 32, 23],
+};
+/** Trọng số E/S/G (%) theo cột Nganh của cong_ty.csv; ngành không có trong bảng → lỗi (không lùi về 40/35/25). */
+function esgWeightsOf(ticker) {
+  const industry = companyByTicker.get(ticker)?.Nganh;
+  const weights = ESG_WEIGHTS[industry];
+  if (!weights) throw new Error(`${ticker}: ngành "${industry}" chưa có trọng số ESG trong ESG_WEIGHTS.`);
+  return weights;
+}
+
 // ESG peer percentile per decision period (data year) over the tickers that have a financial record and an ESG report
 // for that period's ESG year (the current period 2026 uses the 2025 reports).
 const esgScores = new Map();
@@ -218,7 +252,10 @@ for (const periodGroup of periodGroups) {
     const avg = (arr) => (arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : 0);
     const E = avg(pillars.E), S = avg(pillars.S), G = avg(pillars.G);
     const cells = Object.values(byTicker.get(t));
-    esgScores.set(`${year}:${t}`, { E, S, G, total: 0.4 * E + 0.35 * S + 0.25 * G,
+    const [wE, wS, wG] = esgWeightsOf(t);
+    esgScores.set(`${year}:${t}`, { E, S, G, total: (wE * E + wS * S + wG * G) / 100, weights: { E: wE, S: wS, G: wG },
+      // Trọng số chung cũ – chỉ để đối chiếu với kiem_tra.csv (ESG_Total tính theo 40/35/25).
+      commonTotal: 0.4 * E + 0.35 * S + 0.25 * G,
       verifiedCells: cells.filter((c) => c.status === "OK").length, reviewCells: cells.filter((c) => c.status === "CAN_XEM").length, missingCells: cells.filter((c) => c.status === "KHONG_THAY").length });
   }
 }
@@ -277,7 +314,7 @@ const records = candidates.map((input) => {
   for (const [name, actual] of Object.entries({ X1: ratios.x1, X2: ratios.x2, X3: ratios.x3, X4: ratios.x4, X5: ratios.x5, Z_Score: zOriginal, R_fin_base: rFinOriginal, Ri_CAPM: capmExpected })) {
     reconcile(actual, num(reference[name], `kiem_tra ${key} ${name}`), `${key} ${name}`, tolerance);
   }
-  reconcile(esg.total, num(reference.ESG_Total, `kiem_tra ${key} ESG_Total`), `${key} ESG_Total`, tolerance);
+  reconcile(esg.commonTotal, num(reference.ESG_Total, `kiem_tra ${key} ESG_Total`), `${key} ESG_Total`, tolerance);
   return {
     dataYear, forecastYear, ticker,
     decisionDate: input.Ngay_quyet_dinh, priceDate: input.Ngay_gia, financialPeriod: input.Ky_BCTC,
@@ -289,9 +326,9 @@ const records = candidates.map((input) => {
       osint: { penaltyLevel, penalty, events: appliedEvents, reviewed: OSINT_REVIEWED.has(ticker) },
       returns: { beta: raw.beta, riskFree, marketRiskPremium, capmExpected, adjustedPricePeriod: realizedReturn },
       esg: {
-        pillars: { E: esg.E, S: esg.S, G: esg.G }, total: esg.total, sourceYear: esgYearOf(input), status: "pending_review",
+        pillars: { E: esg.E, S: esg.S, G: esg.G }, total: esg.total, weights: esg.weights, sourceYear: esgYearOf(input), status: "pending_review",
         cells: { verified: esg.verifiedCells, review: esg.reviewCells, missing: esg.missingCells },
-        method: "Per-indicator percentile within the same industry group; only cells that passed the automatic quote/page check count; numeric N/A excluded, Boolean N/A treated as zero; pillar weights 40/35/25.",
+        method: "Per-indicator percentile within the same industry group; only cells that passed the automatic quote/page check count; numeric N/A excluded, Boolean N/A treated as zero; pillar weights E/S/G by industry (Nganh, S&P Global CSA 2026, same as backtest_154.py TRONG_SO_NGANH).",
         peerGroup: groupOf(ticker),
         relativeUniverseSize: esgUniverse.get(`${dataYear}:${groupOf(ticker)}`),
       },
@@ -340,7 +377,7 @@ const payload = {
     "Financial statements, prices, shares and beta come from the VNDirect market-data API (unofficial); quarterly and annual availability dates follow VNDirect entry dates and the 90-day audit deadline.",
     "ESG values were extracted by an LLM from annual/sustainability reports with page and quote; only cells passing the automatic quote/number check are scored. Human review of a 100-cell random sample is in progress.",
     "OSINT: sanctions history 2021–2025 of all 154 tickers reviewed by the team; events with date, authority, level and link in the workbook (OSINT_Events, OSINT_Ngoai_pham_vi). 2026 events are not compiled yet, so P_OSINT of data year 2026 is 0.",
-    "ESG percentiles are ranked within each industry group with the common 40/35/25 pillar weights; industry-specific weights and a minimum indicator count are not decided yet.",
+    "ESG percentiles are ranked within each industry group; pillar weights E/S/G follow the industry (Nganh) per S&P Global CSA 2026, as in backtest_154.py. kiem_tra.csv ESG_Total uses 40/35/25 and is reconciled against that common-weight total. A minimum indicator count is not applied yet.",
     "Altman Z″ (non-manufacturing ICB industries) is a provisional team rule; book equity is derived as total assets − total liabilities.",
     "The 2025 Rf is a 10-year government bond auction yield proxy (4.00%), not the secondary-market 31/12 yield.",
     "Universe chosen on 2025 liquidity: earlier years carry survivorship bias. The 123 extended tickers have price series cut at the same last date as the 31 F&B tickers.",

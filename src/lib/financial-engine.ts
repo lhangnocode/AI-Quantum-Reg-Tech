@@ -12,7 +12,7 @@ export interface FinancialEngineRecord {
     altman: { x1: number; x2: number; x3: number; x4: number; x5: number; zScore: number; zone: string; rFinBase: number; rFinTotal: number };
     osint: { penaltyLevel: number; penalty: number; events: { decisionYear: number; forecastYear: number; level: number; entity: string; summary: string | null; sourceUrl: string | null }[] };
     returns: { beta: number; capmExpected: number; adjustedPricePeriod: number | null };
-    esg: { pillars: { E: number; S: number; G: number }; total: number; sourceYear: number };
+    esg: { pillars: { E: number; S: number; G: number }; total: number; weights: { E: number; S: number; G: number }; sourceYear: number };
   };
 }
 

@@ -103,7 +103,7 @@ const methodology = {
   altman: "Z = 1,2·X1 + 1,4·X2 + 3,3·X3 + 0,6·X4 + 1,0·X5 (Altman 1968)",
   altmanZones: `Safe > ${vi(engine.params.zSafe)} · Grey ${vi(engine.params.zDistress)}–${vi(engine.params.zSafe)} · Distress < ${vi(engine.params.zDistress)}`,
   altmanNonManufacturing: `Ngành không sản xuất (bất động sản, điện, nước, dầu khí, vận tải, bán lẻ, công nghệ…): Z″ = 6,56·X1 + 3,26·X2 + 6,72·X3 + 1,05·X4″ (Altman 1995), X4″ = vốn chủ sở hữu / tổng nợ; Safe > ${vi(engine.params.z2Safe)} · Grey ${vi(engine.params.z2Distress)}–${vi(engine.params.z2Safe)} · Distress < ${vi(engine.params.z2Distress)}. Quy tắc tạm, chờ nhóm Tài chính chốt.`,
-  esgPeerRule: "ESGi là phân vị trong cùng nhóm ngành (11 nhóm), trọng số chung 0,40E / 0,35S / 0,25G cho mọi ngành – trọng số theo ngành chưa chốt.",
+  esgPeerRule: "ESGi là phân vị trong cùng nhóm ngành (11 nhóm); trọng số E/S/G theo từng ngành (S&P Global CSA 2026), ví dụ Sản xuất thực phẩm 37/31/32, Điện lực 45/32/23.",
   industryGroups: engine.industryGroups,
   penaltyTable: penalty,
   posintTiers: `Mức 1 = +${vi(penalty[1].toFixed(2))} · Mức 2 = +${vi(penalty[2].toFixed(2))} · Mức 3 = +${vi(penalty[3].toFixed(2))} (lấy mức cao nhất trong năm, không cộng dồn)`,
