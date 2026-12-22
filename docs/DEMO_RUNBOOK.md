@@ -21,7 +21,7 @@ Lệnh trên chạy FastAPI ở cổng 8000. Nếu chưa cài dependency, tạo 
 
 ### Chọn chế độ OSINT
 
-- Chỉ dùng Firecrawl Agent API: mỗi lượt quét = 1 job cho 1 mã, với khung chọn 6/12/24/36/60 tháng đến hôm nay. **Thường mất vài phút** – giao diện hiện số giây đã chờ.
+- Chỉ dùng Firecrawl Agent API: mỗi lượt quét = 1 job cho 1 mã, với khung chọn 6 hoặc 12 tháng (tối đa 12 tháng) đến hôm nay. **Thường mất vài phút** – giao diện hiện số giây đã chờ.
 - Chạy ở `/portfolio` hoặc `/company/[mã]` → **Theo dõi sự kiện xử phạt**. Sự kiện đã duyệt trong workbook hiện ở mục riêng và đã được tính; sự kiện mới phải mở nguồn rồi bấm "Chấp nhận mức 1/2/3" hoặc "Bỏ".
 - Cần `FIRECRAWL_API_KEY` trong `backend/.env`; thiếu key hoặc FastAPI không chạy → chỉ hiện sự kiện đã duyệt trong workbook kèm cảnh báo.
 - Chi phí: tới `OSINT_AGENT_MAX_CREDITS` (mặc định 500) mỗi mã mỗi lượt. Kiểm tra credit trước buổi demo; nên chạy sẵn một lượt trước giờ trình bày.
@@ -29,7 +29,7 @@ Lệnh trên chạy FastAPI ở cổng 8000. Nếu chưa cài dependency, tạo 
 
 ## Kiểm chứng AI Agent trong demo
 
-1. Mở `/company/VNM`, chọn khoảng 6/12/24/36/60 tháng rồi bấm **Quét sự kiện**. Một lượt live trả candidate, nguồn và metadata provider; chỉ kết quả có thể đối chiếu mới nên được reviewer chấp nhận.
+1. Mở `/company/VNM`, chọn khoảng 6 hoặc 12 tháng (tối đa 12 tháng) rồi bấm **Quét sự kiện**. Một lượt live trả candidate, nguồn và metadata provider; chỉ kết quả có thể đối chiếu mới nên được reviewer chấp nhận.
 2. Đọc dòng chẩn đoán ngay dưới nút: số kết quả, số đề xuất LLM và số quote khớp chính xác với excerpt. Mở nguồn từng kết quả để tự đối chiếu. Số đề xuất lớn hơn 0 chứng minh model đã trả structured output; quote khớp bằng 0 vẫn là kết quả hợp lệ nhưng không có căn cứ để preview penalty.
 3. Neo4j `đã kết nối, chưa có node công ty` chứng minh kết nối sống nhưng graph chưa có dữ liệu; `chưa kết nối` là cấu hình/kết nối cần xử lý. Không cần ghi dữ liệu demo vào graph để chạy luồng OSINT.
 4. Khi backend/provider không khả dụng, UI hiển thị cảnh báo và các sự kiện đã duyệt có trong workbook. Nếu tìm kiếm sống không có bài, không có nguồn để phân loại.

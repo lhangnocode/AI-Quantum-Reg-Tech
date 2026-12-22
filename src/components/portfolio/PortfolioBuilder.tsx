@@ -9,6 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { formatNumber, formatPct } from "@/lib/format";
 import type { FinancialEngineRecord } from "@/lib/financial-engine";
 import { usePortfolioStore } from "@/store/portfolio";
+import { useIncrementalList } from "@/lib/use-list-window";
+import { SearchableSelect } from "@/components/common/SearchableSelect";
+import { useOsintScans } from "@/store/osint-scans";
 import { PortfolioGrowth } from "@/components/charts/lazy";
 import { PortfolioOptimizer } from "./PortfolioOptimizer";
 
@@ -36,7 +39,8 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
   const dataYear = years[years.length - 1];
   // Mức OSINT người dùng chấp nhận trong phiên, theo `${năm}:${mã}`.
   const [acceptedLevels, setAcceptedLevels] = useState<Record<string, number>>({});
-  const [osintTicker, setOsintTicker] = useState("");
+  // Chọn lại mã vừa quét khi quay về trang (lượt quét chạy nền trong store osint-scans).
+  const [osintTicker, setOsintTicker] = useState(() => useOsintScans.getState().lastTicker);
   const sortedRecords = useMemo(() => records
     .filter((r) => r.dataYear === dataYear)
     .map((r) => withAcceptedOsint(r, acceptedLevels[`${dataYear}:${r.ticker}`] ?? 0, penaltyTable))
@@ -77,6 +81,11 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
     return Object.fromEntries(activeRecords.map((record) => [record.ticker, equalWeight]));
   }, [activeRecords, weights]);
   const cap = 0.4;
+  // Danh sách dài (154 mã): chỉ render một phần, tải thêm khi cuộn tới hoặc khi bấm "Hiển thị thêm".
+  const { visible: pickVisible, hasMore: pickHasMore, remaining: pickRemaining, observeEnd: observePickEnd } = useIncrementalList(visibleRecords, 30, `${dataYear}|${groupFilter}|${query}`);
+  const allocationRows = useMemo(() => [...(activeRecords.length ? activeRecords : selectedRecords)]
+    .sort((a, b) => (weights.get(b.ticker) ?? 0) - (weights.get(a.ticker) ?? 0)), [activeRecords, selectedRecords, weights]);
+  const allocationList = useIncrementalList(allocationRows, 15, `${dataYear}|${allocationRows.length}`);
 
   const expected = selectedRecords.reduce((sum, record) => sum + (weights.get(record.ticker) ?? 0) * record.calculated.returns.capmExpected, 0);
   const esgTotal = selectedRecords.reduce((sum, record) => sum + (weights.get(record.ticker) ?? 0) * record.calculated.esg.total, 0);
@@ -108,13 +117,11 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
             <CardHeader><CardTitle>Chọn cổ phiếu</CardTitle><CardDescription>{selectedRecords.length} mã đã chọn trong tổng số {sortedRecords.length} mã có dữ liệu năm {dataYear}</CardDescription></CardHeader>
             <div className="flex flex-wrap gap-2 px-6 pb-3">
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm mã hoặc tên" aria-label="Tìm mã trong danh mục" className="h-8 min-w-40 flex-1 rounded-md border bg-background px-2 text-xs" />
-              <select value={groupFilter} onChange={(event) => setGroupFilter(event.target.value)} aria-label="Lọc theo nhóm ngành" className="h-8 rounded-md border bg-background px-2 text-xs">
-                <option value="all">Tất cả nhóm ngành</option>
-                {groups.map((group) => <option key={group} value={group}>{group}</option>)}
-              </select>
+              <SearchableSelect value={groupFilter} onChange={setGroupFilter} label="Lọc theo nhóm ngành" className="w-56" searchPlaceholder="Gõ tên ngành…"
+                options={[{ value: "all", label: "Tất cả nhóm ngành" }, ...groups.map((group) => ({ value: group, label: group }))]} />
             </div>
             <CardContent className="grid max-h-[28rem] gap-2 overflow-y-auto sm:grid-cols-2">
-              {visibleRecords.map((record) => {
+              {pickVisible.map((record) => {
                 const selected = selectedTickers.includes(record.ticker);
                 const info = companies[record.ticker];
                 return <label key={record.ticker} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${selected ? "border-primary/50 bg-primary/[0.035]" : "hover:bg-muted/40"}`}>
@@ -124,6 +131,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
                   </span>
                 </label>;
               })}
+              {pickHasMore && <div ref={observePickEnd} className="col-span-full py-2 text-center text-xs text-muted-foreground">Đang tải thêm {pickRemaining} mã…</div>}
             </CardContent>
             <div className="flex flex-wrap gap-2 px-6 pb-5">
               <Button size="sm" variant="outline" onClick={() => { setAppliedOptimizer(null); setSelectedTickers([...new Set([...selectedTickers, ...visibleRecords.map((r) => r.ticker)])]); }}>Chọn {visibleRecords.length} mã đang hiển thị</Button>
@@ -150,7 +158,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
               {selectedRecords.length < 3 ? <p className="py-10 text-center text-sm text-muted-foreground">Chọn ít nhất ba mã để tạo danh mục.</p> : !optimizerStillMatches ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">Bấm “Cập nhật đề xuất” trong phần Tối ưu danh mục để xem phân bổ.</p>
               ) : <div className="space-y-4">
-                {(activeRecords.length ? activeRecords : selectedRecords).map((record) => {
+                {allocationList.visible.map((record) => {
                   const weight = weights.get(record.ticker) ?? 0;
                   const allocation = allocations.get(record.ticker) ?? 0;
                   return <div key={record.ticker} className="space-y-1.5">
@@ -159,6 +167,7 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
                     <p className="text-right text-xs text-muted-foreground">{formatMoney(allocation)} VNĐ</p>
                   </div>;
                 })}
+                {allocationList.hasMore && <Button size="sm" variant="ghost" className="w-full" onClick={allocationList.showMore}>Hiển thị thêm {Math.min(15, allocationList.remaining)} mã (còn {allocationList.remaining})</Button>}
                 <div className="flex justify-between border-t pt-3 text-sm font-semibold"><span>Tổng phân bổ</span><span>{formatMoney(capital)} VNĐ · 100%</span></div>
               </div>}
             </CardContent>
@@ -175,20 +184,23 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
       <PortfolioOptimizer
         dataYear={dataYear}
         tickers={selectedRecords.map((record) => record.ticker)}
-        capital={capital}
         acceptedOsintLevels={Object.fromEntries(selectedRecords.map((record) => [record.ticker, acceptedLevels[`${dataYear}:${record.ticker}`] ?? 0]))}
         onApply={(nextWeights, optimizerMethod, quboMode) => {
           setAppliedOptimizer({ dataYear, tickers: selectedRecords.map((record) => record.ticker), weights: nextWeights, method: optimizerMethod, quboMode });
         }}
       />
 
-      <PortfolioGrowth
+      {/* Như "Phân bổ đề xuất": chỉ vẽ đường tăng trưởng sau khi bấm "Cập nhật đề xuất" cho lựa chọn hiện tại. */}
+      {optimizerStillMatches ? <PortfolioGrowth
         tickers={(activeRecords.length ? activeRecords : selectedRecords).map((record) => record.ticker)}
         weights={growthWeights}
         capital={capital}
         usesEqualWeights={!optimizerStillMatches}
         optimizerLabel={appliedOptimizer?.method === "qubo" ? (appliedOptimizer?.quboMode === "hybrid" ? "QUBO hybrid (mô phỏng)" : "QUBO (mô phỏng)") : "Markowitz + ESG"}
-      />
+      /> : <Card>
+        <CardHeader><CardTitle>Đường tăng trưởng danh mục</CardTitle><CardDescription>Mô phỏng buy-and-hold của danh mục so với VN-Index.</CardDescription></CardHeader>
+        <CardContent><p className="py-8 text-center text-sm text-muted-foreground">Bấm “Cập nhật đề xuất” trong phần Tối ưu danh mục để xem đường tăng trưởng.</p></CardContent>
+      </Card>}
 
       <Card>
         <CardHeader>
@@ -197,16 +209,14 @@ export function PortfolioBuilder({ records, companies, penaltyTable, osintPeriod
         </CardHeader>
         <CardContent className="space-y-4">
           {selectedRecords.length === 0 ? <p className="text-sm text-muted-foreground">Chọn cổ phiếu trước khi quét OSINT.</p> : <>
-            <label className="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
               <span className="text-muted-foreground">Mã cần quét OSINT</span>
-              <select value={osintTicker} onChange={(event) => setOsintTicker(event.target.value)} aria-label="Mã cần quét OSINT" className="h-8 rounded-md border bg-background px-2 text-xs">
-                <option value="">Chọn mã…</option>
-                {selectedRecords.map((record) => {
+              <SearchableSelect value={osintTicker} onChange={setOsintTicker} label="Mã cần quét OSINT" placeholder="Chọn mã…" className="w-72" searchPlaceholder="Gõ mã hoặc tên…"
+                options={selectedRecords.map((record) => {
                   const accepted = acceptedLevels[`${dataYear}:${record.ticker}`] ?? 0;
-                  return <option key={record.ticker} value={record.ticker}>{record.ticker} · mức {record.calculated.osint.penaltyLevel}{accepted > 0 ? " (đã chấp nhận)" : ""}</option>;
-                })}
-              </select>
-            </label>
+                  return { value: record.ticker, label: `${record.ticker} · mức ${record.calculated.osint.penaltyLevel}${accepted > 0 ? " (đã chấp nhận)" : ""}`, hint: companies[record.ticker]?.name };
+                })} />
+            </div>
             {(() => {
               const record = records.find((r) => r.dataYear === dataYear && r.ticker === osintTicker && selectedTickers.includes(r.ticker));
               if (!record) return <p className="text-xs text-muted-foreground">Chọn một mã để quét. Mỗi lượt quét là một job Firecrawl Agent (tốn credit, thường vài phút).</p>;

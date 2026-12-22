@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 const API_URL = process.env.QUANTUM_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const MAX_TICKERS = 4;
+const MAX_SCAN_DAYS = 366;
 
 /**
  * Starts a FastAPI OSINT scan job (Firecrawl Agent for a rolling date range → reviewer acceptance) and returns
@@ -22,6 +23,10 @@ export async function POST(request: Request) {
   if (!tickers.length) return NextResponse.json({ error: "Chọn ít nhất một mã." }, { status: 400 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fromDate) || !/^\d{4}-\d{2}-\d{2}$/.test(toDate) || fromDate > toDate || toDate > new Date().toISOString().slice(0, 10)) {
     return NextResponse.json({ error: "Khoảng ngày quét không hợp lệ." }, { status: 400 });
+  }
+  // Chỉ cho quét tối đa 12 tháng (giao diện có 6 hoặc 12 tháng; FastAPI cũng chặn).
+  if ((Date.parse(toDate) - Date.parse(fromDate)) / 86_400_000 > MAX_SCAN_DAYS) {
+    return NextResponse.json({ error: "Chỉ quét OSINT tối đa 12 tháng (chọn 6 hoặc 12 tháng)." }, { status: 400 });
   }
   if (tickers.length > MAX_TICKERS) return NextResponse.json({ error: `Tối đa ${MAX_TICKERS} mã cho một lượt quét.` }, { status: 413 });
 

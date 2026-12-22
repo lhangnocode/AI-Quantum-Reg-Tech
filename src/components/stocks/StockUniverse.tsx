@@ -12,6 +12,9 @@ import { FinancialDataSync } from "@/components/stocks/FinancialDataSync";
 import { formatNumber, formatPct } from "@/lib/format";
 import type { CompanyOverview } from "@/lib/overview";
 import { usePortfolioStore } from "@/store/portfolio";
+import { usePagination } from "@/lib/use-list-window";
+import { Pagination } from "@/components/common/Pagination";
+import { SearchableSelect } from "@/components/common/SearchableSelect";
 
 export function StockUniverse({ items }: { items: CompanyOverview[] }) {
   const portfolioTickers = items.map((item) => item.company.ticker);
@@ -46,6 +49,7 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
     && `${company.ticker} ${company.name} ${company.subsector} ${company.industryGroup ?? ""} ${company.exchange}`.toLowerCase().includes(query.trim().toLowerCase())
   ), [items, query, group]);
   const filteredTickers = filtered.map((item) => item.company.ticker);
+  const pager = usePagination(filtered, 20, `${group}|${query}`);
 
   function updateSelection(next: string[]) {
     setSelectedTickers(next);
@@ -111,10 +115,8 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
               <Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm mã, tên doanh nghiệp, ngành hoặc sàn" className="pl-9" aria-label="Tìm trong danh sách cổ phiếu" />
             </div>
-            <select value={group} onChange={(event) => setGroup(event.target.value)} aria-label="Lọc theo nhóm ngành" className="h-8 rounded-md border bg-background px-2 text-xs">
-              <option value="all">Tất cả {groups.length} nhóm ngành ({items.length} mã)</option>
-              {groups.map(([name, count]) => <option key={name} value={name}>{name} ({count})</option>)}
-            </select>
+            <SearchableSelect value={group} onChange={setGroup} label="Lọc theo nhóm ngành" className="w-64" searchPlaceholder="Gõ tên ngành…"
+              options={[{ value: "all", label: `Tất cả ${groups.length} nhóm ngành (${items.length} mã)` }, ...groups.map(([name, count]) => ({ value: name, label: `${name} (${count})` }))]} />
             <Button size="sm" variant="secondary" onClick={() => updateSelection([...new Set([...selected, ...filteredTickers])])} disabled={filteredTickers.length === 0}>Chọn {filteredTickers.length} mã đang lọc</Button>
           </div>
 
@@ -129,7 +131,7 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-left text-xs">
               <thead><tr className="border-b text-muted-foreground"><th className="w-10 p-2">Chọn</th><th className="p-2">Mã / doanh nghiệp</th><th className="p-2">Nhóm ngành / ngành</th><th className="p-2">Sàn</th><th className="p-2">Lợi suất kỳ vọng</th><th className="p-2">Điểm ESG</th><th className="p-2">Điểm Altman Z</th><th className="p-2">Vùng rủi ro</th><th className="p-2">Rủi ro tài chính</th><th className="p-2">Sự kiện 36 tháng</th></tr></thead>
-              <tbody>{filtered.map((item) => {
+              <tbody>{pager.pageItems.map((item) => {
                 const { company, zscore, esg, allEvents, rfinTotal } = item;
                 const checked = selected.includes(company.ticker);
                 const detailHref = `/company/${company.ticker}`;
@@ -144,6 +146,7 @@ export function StockUniverse({ items }: { items: CompanyOverview[] }) {
               })}</tbody>
             </table>
             {filtered.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Không tìm thấy mã phù hợp.</p>}
+            <Pagination {...pager} />
           </div>
         </div>
       </DashboardCard>

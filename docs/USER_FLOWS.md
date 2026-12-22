@@ -47,7 +47,7 @@ Luồng PDF hiện là nhánh thẩm định riêng. Kết quả PDF **chưa đ�
 **Route:** `/company/MCM` (hoặc ticker người demo chọn).
 
 1. Chỉ ra Altman Z/zone, ESGi, các ô đang thiếu, timeline OSINT và công thức `RFin base + POSINT = RFin total`.
-2. Chọn khung 6/12/24/36/60 tháng rồi bấm `Quét sự kiện`.
+2. Chọn khung 6 hoặc 12 tháng (tối đa 12 tháng) rồi bấm `Quét sự kiện`.
 3. Backend chạy 1 job Firecrawl Agent cho mã đó trong khoảng ngày đã chọn đến hôm nay. Sự kiện đã duyệt trong workbook hiện ở mục riêng; sự kiện mới cần reviewer chấp nhận.
 4. Người dùng mở nguồn của từng sự kiện mới, bấm "Chấp nhận mức 1/2/3" hoặc "Bỏ". P_OSINT = mức cao nhất theo bảng Params (không cộng dồn); R_fin,total cập nhật trong phiên.
 5. Chưa có audit log bền vững hoặc ghi vào hồ sơ chính thức. Thiếu key/FastAPI → chỉ hiện sự kiện đã duyệt trong workbook.

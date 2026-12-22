@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, LoaderCircle, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatNumber } from "@/lib/format";
 import { apiErrorDetail } from "@/lib/api-error";
+import { usePagination } from "@/lib/use-list-window";
+import { Pagination } from "@/components/common/Pagination";
 
 type FinancialItem = { code?: string | null; label: string; value: string | number; unit?: string | null };
 type TickerFinancials = { period: string | null; reportDate: string | null; items: FinancialItem[]; recordCount: number };
@@ -117,6 +119,8 @@ export function FinancialDataSync({ tickers }: { tickers: string[] }) {
     return () => controller.abort();
   }, []);
 
+  const pager = usePagination(tickers, 20);
+
   async function refresh() {
     initialRequest.current?.abort();
     setLoading(true);
@@ -144,7 +148,6 @@ export function FinancialDataSync({ tickers }: { tickers: string[] }) {
       <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <CardTitle>Dữ liệu tài chính mới nhất</CardTitle>
-          <CardDescription>Giá điều chỉnh và báo cáo doanh nghiệp từ VNDirect; giá dự phòng từ Simplize khi VNDirect không truy cập được.</CardDescription>
         </div>
         <Button onClick={refresh} disabled={loading || snapshot?.canRefresh === false} title={snapshot?.canRefresh === false ? "Dữ liệu được đồng bộ từ tool crawl local vào DB" : undefined}>
           {loading ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <RefreshCw className="mr-2 size-4" />}
@@ -165,7 +168,7 @@ export function FinancialDataSync({ tickers }: { tickers: string[] }) {
         {snapshot?.fetchedAt && <div className="overflow-x-auto rounded-lg border">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead><tr className="border-b bg-muted/30 text-xs text-muted-foreground"><th className="p-3">Mã</th><th className="p-3">Giá đóng cửa điều chỉnh</th><th className="p-3">Ngày giá</th><th className="p-3">Kỳ báo cáo mới nhất</th><th className="p-3">Số chỉ tiêu</th></tr></thead>
-            <tbody>{tickers.map((ticker) => {
+            <tbody>{pager.pageItems.map((ticker) => {
               const price = snapshot.prices?.[ticker];
               const financials = snapshot.fundamentals?.[ticker];
               return <tr key={ticker} className="border-b last:border-0">
@@ -195,6 +198,7 @@ export function FinancialDataSync({ tickers }: { tickers: string[] }) {
             })}</tbody>
           </table>
         </div>}
+        {snapshot?.fetchedAt && <Pagination {...pager} />}
         {snapshot?.fundamentalFailures?.length ? <p className="text-xs text-muted-foreground">Một số báo cáo chưa tải được: {snapshot.fundamentalFailures.map((item) => item.ticker).join(", ")}.</p> : null}
       </CardContent>
     </Card>

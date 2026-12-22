@@ -26,7 +26,7 @@ Mở `http://localhost:3000`. Kiểm tra FastAPI tại `http://127.0.0.1:8000/he
 
 ## 3. Chạy OSINT và đọc kết quả
 
-1. Trong trang công ty hoặc danh mục, chọn khung 6/12/24/36/60 tháng rồi nhấn **Quét sự kiện**.
+1. Trong trang công ty hoặc danh mục, chọn khung 6 hoặc 12 tháng (tối đa 12 tháng) rồi nhấn **Quét sự kiện**.
 2. Theo dõi trạng thái provider và luồng LangGraph: `discover → graph_enrichment → extract → classify → validate`.
 3. Mở URL nguồn, đọc trích đoạn, rồi xem đề xuất AI và quote. Quote chỉ được chấp nhận nếu khớp đoạn nguồn; đề xuất vẫn là candidate chờ người đọc.
 4. Nút duyệt chỉ preview POSINT/RFin trong phiên trình duyệt. Nó chưa ghi chính thức vào hồ sơ hoặc audit log.
