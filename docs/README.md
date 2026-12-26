@@ -28,6 +28,7 @@
 - [Workbook data dictionary and known decisions](DATA.md)
 - [UI design reference](UI_DESIGN.md)
 - [Current tech stack inventory](TECH_STACK.md)
+- [Kỹ thuật sử dụng trong dự án (tóm tắt)](TECHNIQUES.md)
 - [Demo status and known limitations](DEMO_STATUS.md)
 - [Lộ trình triển khai theo phase](IMPLEMENTATION_ROADMAP.md)
 

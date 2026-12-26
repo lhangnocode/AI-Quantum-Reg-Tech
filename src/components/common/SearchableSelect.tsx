@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ const fold = (text: string) => text.toLowerCase().replace(/đ/g, "d").normalize(
 /**
  * Ô chọn có ô gõ tìm kiếm (thay cho <select> khi danh sách dài: 154 mã, 11 nhóm ngành).
  * Bàn phím: ↑/↓ di chuyển, Enter chọn, Esc đóng.
+ * Khung xổ xuống render qua portal vào <body> (position: fixed) để không bị cắt bởi Card có overflow-hidden.
  */
 export function SearchableSelect({ value, onChange, options, label, placeholder = "Chọn…", searchPlaceholder = "Gõ để tìm…", className }: {
   value: string;
@@ -27,6 +29,8 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ left: number; width: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const listId = useId();
   const selected = options.find((option) => option.value === value);
 
@@ -37,9 +41,33 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
 
   useEffect(() => {
     if (!open) return;
-    const close = (event: MouseEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (!root.current?.contains(target) && !popup.current?.contains(target)) setOpen(false);
+    };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  // Đặt khung theo vị trí ô chọn; lật lên trên nếu phía dưới không đủ chỗ. Cập nhật khi cuộn/đổi kích thước.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const rect = root.current?.getBoundingClientRect();
+      if (!rect) return;
+      const margin = 8;
+      const width = Math.min(Math.max(rect.width, 288), window.innerWidth - 2 * margin);
+      const left = Math.min(Math.max(margin, rect.left), window.innerWidth - width - margin);
+      const below = window.innerHeight - rect.bottom - margin;
+      const above = rect.top - margin;
+      const flip = below < 240 && above > below;
+      const maxHeight = Math.max(160, Math.min(380, (flip ? above : below) - 4));
+      setPosition(flip ? { left, width, bottom: window.innerHeight - rect.top + 4, maxHeight } : { left, width, top: rect.bottom + 4, maxHeight });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
   }, [open]);
 
   function toggle() {
@@ -74,8 +102,12 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
         <span className={cn("truncate", !selected && "text-muted-foreground")}>{selected?.label ?? placeholder}</span>
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
       </button>
-      {open && (
-        <div className="absolute z-50 mt-1 w-[min(26rem,90vw)] min-w-full rounded-md border bg-popover p-1 text-popover-foreground shadow-lg">
+      {open && position && createPortal(
+        <div
+          ref={popup}
+          style={{ position: "fixed", left: position.left, width: position.width, top: position.top, bottom: position.bottom }}
+          className="z-[100] flex flex-col rounded-md border bg-popover p-1 text-popover-foreground shadow-lg"
+        >
           <div className="flex items-center gap-2 border-b px-2 pb-1">
             <Search className="size-3.5 text-muted-foreground" />
             <input
@@ -92,7 +124,7 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
               className="h-8 w-full bg-transparent text-xs outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <ul id={listId} role="listbox" aria-label={label} className="max-h-72 overflow-y-auto py-1">
+          <ul id={listId} role="listbox" aria-label={label} style={{ maxHeight: position.maxHeight - 44 }} className="overflow-y-auto overscroll-contain py-1">
             {filtered.length === 0 && <li className="px-2 py-3 text-center text-xs text-muted-foreground">Không tìm thấy</li>}
             {filtered.map((option, index) => {
               const header = option.group && option.group !== filtered[index - 1]?.group ? option.group : null;
@@ -114,7 +146,8 @@ export function SearchableSelect({ value, onChange, options, label, placeholder 
               );
             })}
           </ul>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
